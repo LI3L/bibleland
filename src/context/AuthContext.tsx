@@ -8,71 +8,101 @@ import type { User } from 'firebase/auth';
 import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { auth, googleProvider, db } from '../firebase';
 
+export interface UserProfile {
+  uid: string;
+  fullName: string | null;
+  email: string | null;
+  photoURL: string | null;
+  role: 'user' | 'admin';
+  companyId?: string;
+  companyName?: string;
+  lastLogin?: any;
+  firstLogin?: any;
+}
+
 interface AuthContextType {
   user: User | null;
+  profile: UserProfile | null;
   loading: boolean;
   isAdmin: boolean;
   login: () => Promise<void>;
   logout: () => Promise<void>;
+  refreshProfile: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
+  const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [isAdmin, setIsAdmin] = useState(false);
 
-  useEffect(() => {
-    console.log("AuthProvider initialized...");
+  const syncProfile = async (user: User) => {
+    try {
+      const userRef = doc(db, 'users', user.uid);
+      const userSnap = await getDoc(userRef);
+      
+      const basicData = {
+        uid: user.uid,
+        fullName: user.displayName,
+        email: user.email,
+        photoURL: user.photoURL,
+        googleId: user.providerData[0]?.uid,
+        lastLogin: serverTimestamp(),
+      };
 
-    const unsubscribe = onAuthStateChanged(auth, async (user) => {
-      console.log("onAuthStateChanged triggered. User:", user ? user.email : "none");
-      try {
-        if (user) {
-          setUser(user);
-          // Sync user profile to Firestore
-          console.log("Syncing profile to Firestore for UID:", user.uid);
-          const userRef = doc(db, 'users', user.uid);
-          const userSnap = await getDoc(userRef);
-          
-          const userData = {
-            uid: user.uid,
-            fullName: user.displayName,
-            email: user.email,
-            photoURL: user.photoURL,
-            googleId: user.providerData[0]?.uid,
-            lastLogin: serverTimestamp(),
-          };
-
-          if (!userSnap.exists()) {
-            // First login
-            await setDoc(userRef, {
-              ...userData,
-              firstLogin: serverTimestamp(),
-              role: 'user'
-            });
-            setIsAdmin(false);
-          } else {
-            // Update last login
-            await setDoc(userRef, userData, { merge: true });
-            setIsAdmin(userSnap.data()?.role === 'admin');
-          }
-          console.log("Profile sync complete. Admin status:", userSnap.data()?.role === 'admin');
-        } else {
-          setUser(null);
-          setIsAdmin(false);
-        }
-      } catch (error) {
-        console.error("Auth state change processing failed:", error);
-      } finally {
-        console.log("AuthProvider loading set to false.");
-        setLoading(false);
+      if (!userSnap.exists()) {
+        const initialProfile: UserProfile = {
+          uid: user.uid,
+          fullName: user.displayName,
+          email: user.email,
+          photoURL: user.photoURL,
+          role: 'user'
+        };
+        await setDoc(userRef, {
+          ...basicData,
+          ...initialProfile,
+          firstLogin: serverTimestamp(),
+        });
+        setProfile(initialProfile);
+        setIsAdmin(false);
+      } else {
+        await setDoc(userRef, basicData, { merge: true });
+        const existingData = userSnap.data() as UserProfile;
+        setProfile(existingData);
+        setIsAdmin(existingData.role === 'admin');
       }
+    } catch (error) {
+      console.error("Profile sync failed:", error);
+    }
+  };
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
+      setLoading(true);
+      if (currentUser) {
+        setUser(currentUser);
+        await syncProfile(currentUser);
+      } else {
+        setUser(null);
+        setProfile(null);
+        setIsAdmin(false);
+      }
+      setLoading(false);
     });
 
     return () => unsubscribe();
   }, []);
+
+  const refreshProfile = async () => {
+    if (!user) return;
+    const userRef = doc(db, 'users', user.uid);
+    const userSnap = await getDoc(userRef);
+    if (userSnap.exists()) {
+      setProfile(userSnap.data() as UserProfile);
+    }
+  };
 
   const login = async () => {
     try {
@@ -101,7 +131,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, isAdmin, login, logout }}>
+    <AuthContext.Provider value={{ user, profile, loading, isAdmin, login, logout, refreshProfile }}>
       {children}
     </AuthContext.Provider>
   );

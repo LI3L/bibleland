@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowRight, Book, Lock, ChevronLeft, CheckCircle2 } from 'lucide-react';
+import { Book, Lock, ChevronLeft, CheckCircle2 } from 'lucide-react';
+import PageHeader from '../components/PageHeader';
 import { mockLimudiyot } from '../data/mockData';
 
 const LimudiyotList: React.FC = () => {
@@ -35,14 +36,8 @@ const LimudiyotList: React.FC = () => {
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <div style={{ width: '24px' }}></div> {/* Spacer */}
-        <h2 style={{ fontSize: '1.25rem', fontWeight: 800 }}>לימודיות</h2>
-        <button onClick={() => navigate('/')} style={{ color: 'var(--text-main)' }}>
-          <ArrowRight size={28} />
-        </button>
-      </div>
+    <div className="page-container">
+      <PageHeader title="לימודיות" />
 
       <div style={{ 
         backgroundColor: '#F3F4F6', 

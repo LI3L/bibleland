@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ArrowRight, CheckCircle2, XCircle } from 'lucide-react';
+import { CheckCircle2, XCircle } from 'lucide-react';
+import PageHeader from '../components/PageHeader';
 import { useActivity } from '../hooks/useActivity';
 
 const NavigationQuestion: React.FC = () => {
@@ -37,14 +38,8 @@ const NavigationQuestion: React.FC = () => {
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-      <button 
-        onClick={() => navigate('/navigation')} 
-        style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 700, fontSize: '1.25rem' }}
-      >
-        <ArrowRight size={24} />
-        חזרה לניווט
-      </button>
+    <div className="page-container">
+      <PageHeader title="חזרה לניווט" backTo="/navigation" />
 
       <div className="card" style={{ padding: '30px 20px', textAlign: 'center' }}>
         <h2 style={{ fontSize: '1.5rem', fontWeight: 800, marginBottom: '16px' }}>{question.title}</h2>

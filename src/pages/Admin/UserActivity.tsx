@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { doc, getDoc, collection, query, where, orderBy, onSnapshot } from 'firebase/firestore';
 import { db } from '../../firebase';
-import { ArrowRight, Clock, MapPin, BookOpen, LogIn, Eye } from 'lucide-react';
+import { Clock, MapPin, BookOpen, LogIn, Eye } from 'lucide-react';
+import PageHeader from '../../components/PageHeader';
 
 interface Activity {
   id: string;
@@ -13,7 +14,6 @@ interface Activity {
 
 const UserActivity: React.FC = () => {
   const { userId } = useParams<{ userId: string }>();
-  const navigate = useNavigate();
   const [userProfile, setUserProfile] = useState<any>(null);
   const [activities, setActivities] = useState<Activity[]>([]);
   const [loading, setLoading] = useState(true);
@@ -68,13 +68,8 @@ const UserActivity: React.FC = () => {
   if (loading) return <div style={{ padding: '20px', textAlign: 'center' }}>טוען...</div>;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '24px', paddingBottom: '40px' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-        <button onClick={() => navigate('/admin')} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#1C1C1E' }}>
-          <ArrowRight size={24} />
-        </button>
-        <h1 style={{ fontSize: '1.5rem', fontWeight: 900 }}>פעילות משתמש</h1>
-      </div>
+    <div className="page-container">
+      <PageHeader title="פעילות משתמש" backTo="/admin" />
 
       {userProfile && (
         <div className="card" style={{ display: 'flex', alignItems: 'center', gap: '16px', padding: '20px' }}>

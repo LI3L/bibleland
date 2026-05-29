@@ -38,8 +38,8 @@ const Header: React.FC = () => {
       </div>
 
       {/* Centered Title */}
-      <div style={{ textAlign: 'center', flex: 1, direction: 'rtl' }}>
-        <h1 style={{ fontSize: '1.25rem', fontWeight: 900, margin: 0, color: '#1C1C1E' }}>ארץ התנ״ך</h1>
+      <div style={{ textAlign: 'center', flex: 1, direction: 'rtl', display: 'flex', flexDirection: 'column', gap: '2px' }}>
+        <h1 style={{ fontSize: '1.25rem', fontWeight: 900, margin: 0, color: '#1C1C1E', letterSpacing: '2px' }}>ארץ התנ״ך</h1>
         <div style={{ fontSize: '0.75rem', color: '#8E8E93', fontWeight: 600 }}>גדוד אלון 4 • בה״ד 1</div>
       </div>
       
@@ -51,8 +51,23 @@ const Header: React.FC = () => {
           </Link>
         )}
         {user ? (
-          <div onClick={logout} style={{ color: '#8E8E93', cursor: 'pointer', display: 'flex', alignItems: 'center' }}>
-            <LogOut size={28} />
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+            <Link to="/profile" style={{ display: 'flex', alignItems: 'center' }}>
+              <img 
+                src={user.photoURL || ''} 
+                alt="Profile" 
+                style={{ 
+                  width: '32px', 
+                  height: '32px', 
+                  borderRadius: '50%', 
+                  border: '2px solid #FEF9F3',
+                  boxShadow: '0 2px 8px rgba(0,0,0,0.1)'
+                }} 
+              />
+            </Link>
+            <div onClick={logout} style={{ color: '#8E8E93', cursor: 'pointer', display: 'flex', alignItems: 'center' }}>
+              <LogOut size={28} />
+            </div>
           </div>
         ) : (
           <div style={{ color: '#1C1C1E' }}>

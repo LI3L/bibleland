@@ -3,6 +3,7 @@ import { collection, query, orderBy, onSnapshot } from 'firebase/firestore';
 import { db } from '../../firebase';
 import { Search, User as UserIcon, Clock, ChevronLeft } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import PageHeader from '../../components/PageHeader';
 
 interface UserProfile {
   uid: string;
@@ -40,13 +41,11 @@ const AdminDashboard: React.FC = () => {
   );
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '24px', paddingBottom: '40px' }}>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-        <h1 style={{ fontSize: '2rem', fontWeight: 900 }}>ניהול פרויקט</h1>
-        <p style={{ color: '#8E8E93' }}>צפייה בכלל המשתמשים ופעילותם באפליקציה</p>
-      </div>
+    <div className="page-container">
+      <PageHeader title="ניהול פרויקט" />
+      <p style={{ color: '#8E8E93', marginBottom: '24px' }}>צפייה בכלל המשתמשים ופעילותם באפליקציה</p>
 
-      <div style={{ position: 'relative' }}>
+      <div style={{ position: 'relative', marginBottom: '24px' }}>
         <div style={{ 
           position: 'absolute', 
           right: '16px', 

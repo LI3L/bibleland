@@ -1,7 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { 
-  ArrowLeft, 
   HelpCircle, 
   MessageSquare, 
   PlusCircle, 
@@ -10,6 +9,7 @@ import {
   Info,
   X
 } from 'lucide-react';
+import PageHeader from '../components/PageHeader';
 import { mockLimudiyot } from '../data/mockData';
 import { useActivity } from '../hooks/useActivity';
 
@@ -17,7 +17,6 @@ type TabType = 'text' | 'background' | 'glossary' | 'interpretation' | 'extensio
 
 const StoryView: React.FC = () => {
   const { id } = useParams<{ id: string }>();
-  const navigate = useNavigate();
   const { logActivity } = useActivity();
   const [activeTab, setActiveTab] = useState<TabType>('text');
   const [hoveredWord, setHoveredWord] = useState<{ word: string; meaning: string; x: number; y: number } | null>(null);
@@ -162,30 +161,27 @@ const StoryView: React.FC = () => {
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', paddingBottom: '40px' }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <button onClick={() => navigate('/limudiyot')} style={{ color: 'var(--text-main)', marginTop: '4px', background: 'none', border: 'none' }}>
-            <ArrowLeft size={28} />
-          </button>
-          <h2 style={{ fontSize: '1.5rem', fontWeight: 900, margin: 0 }}>{story.title}</h2>
-        </div>
-
+    <div className="page-container">
+      <PageHeader title={story.title} backTo="/limudiyot">
         <button 
           style={{ 
             padding: '8px 16px', 
-            borderRadius: '100px', 
+            borderRadius: '12px', 
+            backgroundColor: '#1C1C1E', 
+            color: 'white', 
             display: 'flex', 
             alignItems: 'center', 
             gap: '8px', 
+            fontWeight: 600, 
+            fontSize: '0.9rem',
             border: 'none',
-            backgroundColor: '#F2F2F7'
+            cursor: 'pointer'
           }}
         >
-          <span style={{ fontWeight: 600, color: '#8E8E93' }}>האזן</span>
-          <Headphones size={20} color="#8E8E93" />
+          <Headphones size={18} />
+          האזן
         </button>
-      </div>
+      </PageHeader>
 
       <hr style={{ border: 'none', borderTop: '1px solid var(--border-color)', margin: '0 -20px' }} />
 

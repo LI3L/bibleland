@@ -1,6 +1,7 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowRight, MapPin, CheckCircle2 } from 'lucide-react';
+import { MapPin, CheckCircle2 } from 'lucide-react';
+import PageHeader from '../components/PageHeader';
 
 const NavigationRun: React.FC = () => {
   const navigate = useNavigate();
@@ -12,14 +13,8 @@ const NavigationRun: React.FC = () => {
   ];
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-      <button 
-        onClick={() => navigate('/')} 
-        style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 700, fontSize: '1.25rem' }}
-      >
-        <ArrowRight size={24} />
-        ריצת ניווט
-      </button>
+    <div className="page-container">
+      <PageHeader title="ניווט — ריצת אלון" />
 
       <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
         <h3 style={{ fontSize: '1.125rem', fontWeight: 700 }}>תחנות בדרך</h3>

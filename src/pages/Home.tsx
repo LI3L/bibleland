@@ -51,15 +51,15 @@ const Home: React.FC = () => {
   ];
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '24px', paddingBottom: '40px' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '24px', paddingBottom: '40px', width: '100%' }}>
       {/* Banner Section */}
       <div style={{ 
-        padding: '40px 20px', 
-        borderRadius: '0 0 4px 4px', 
-        background: '#F5EBE0', /* Light beige from image */
+        padding: '60px 20px', 
+        background: '#F5EBE0', 
         textAlign: 'center',
-        margin: '0 -20px',
-        borderBottom: '8px solid #78350F', /* Dark brown bottom border */
+        margin: '0',
+        width: '100%',
+        borderBottom: '8px solid #78350F', 
         position: 'relative'
       }}>
         <div style={{ 
@@ -81,7 +81,7 @@ const Home: React.FC = () => {
           color: '#451A03', 
           margin: '0 0 10px 0',
           fontFamily: "'Assistant', serif",
-          letterSpacing: '-1px'
+          letterSpacing: '4px'
         }}>
           אֶרֶץ הַתַּנָּ״ךְ
         </h1>
@@ -106,7 +106,7 @@ const Home: React.FC = () => {
       </div>
 
       {/* Navigation Cards List */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', padding: '0 20px' }}>
         {menuItems.map((item) => (
           <div 
             key={item.id} 

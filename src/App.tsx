@@ -9,13 +9,16 @@ import LimudiyotList from './pages/LimudiyotList';
 import StoryView from './pages/StoryView';
 import Progress from './pages/Progress';
 import Login from './pages/Login';
+import CompanySelect from './pages/CompanySelect';
+import Profile from './pages/Profile';
 import AdminDashboard from './pages/Admin/AdminDashboard';
 import UserActivity from './pages/Admin/UserActivity';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { useActivity } from './hooks/useActivity';
 
 const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { user, loading } = useAuth();
+  const { user, profile, loading } = useAuth();
+  const location = useLocation();
   
   if (loading) return (
     <div style={{ height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: '#FEF9F3' }}>
@@ -24,6 +27,10 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) =
   );
   
   if (!user) return <Navigate to="/login" />;
+  
+  if (!profile?.companyId && location.pathname !== '/select-company') {
+    return <Navigate to="/select-company" />;
+  }
   
   return (
     <>
@@ -72,6 +79,16 @@ const App: React.FC = () => {
         <PageTracker />
         <Routes>
           <Route path="/login" element={<Login />} />
+          <Route path="/select-company" element={
+            <ProtectedRoute>
+              <CompanySelect />
+            </ProtectedRoute>
+          } />
+          <Route path="/profile" element={
+            <ProtectedRoute>
+              <Profile />
+            </ProtectedRoute>
+          } />
           
           <Route path="/" element={
             <ProtectedRoute>

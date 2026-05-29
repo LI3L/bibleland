@@ -1,23 +1,15 @@
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, BarChart3, Users } from 'lucide-react';
+import { BarChart3, Users } from 'lucide-react';
+import PageHeader from '../components/PageHeader';
 import { mockCompanies } from '../data/mockData';
 
 const Progress: React.FC = () => {
-  const navigate = useNavigate();
-
   const sortedCompanies = [...mockCompanies].sort((a, b) => b.averageScore - a.averageScore);
   const leader = sortedCompanies[0];
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '24px', paddingBottom: '40px' }}>
-      <button 
-        onClick={() => navigate('/')} 
-        style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 800, fontSize: '1.25rem', color: '#1C1C1E' }}
-      >
-        <ArrowLeft size={24} />
-        גרף התקדמות
-      </button>
+    <div className="page-container">
+      <PageHeader title="גרף התקדמות" />
 
       {/* Main Stats Card */}
       <div className="card" style={{ padding: '30px 24px' }}>

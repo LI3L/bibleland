@@ -1,9 +1,8 @@
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
-import { ArrowRight, RefreshCw, Trophy, BookOpen } from 'lucide-react';
+import { RefreshCw, Trophy, BookOpen } from 'lucide-react';
+import PageHeader from '../components/PageHeader';
 
 const Explanation: React.FC = () => {
-  const navigate = useNavigate();
 
   const sections = [
     {
@@ -27,22 +26,16 @@ const Explanation: React.FC = () => {
   ];
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-      <button 
-        onClick={() => navigate('/')} 
-        style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 700, fontSize: '1.25rem' }}
-      >
-        <ArrowRight size={24} />
-        הסבר כללי
-      </button>
+    <div className="page-container">
+      <PageHeader title="הסבר כללי" />
 
       {sections.map((section, index) => (
         <div key={index} className="card" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-             <h3 style={{ fontSize: '1.125rem', fontWeight: 700, maxWidth: '80%' }}>{section.title}</h3>
-             <div className="icon-box" style={{ backgroundColor: section.bgColor, width: '40px', height: '40px' }}>
-               {section.icon}
-             </div>
+            <h3 style={{ fontSize: '1.125rem', fontWeight: 700, maxWidth: '80%' }}>{section.title}</h3>
+            <div className="icon-box" style={{ backgroundColor: section.bgColor, width: '40px', height: '40px' }}>
+              {section.icon}
+            </div>
           </div>
           <p style={{ color: 'var(--text-secondary)', fontSize: '0.9375rem', lineHeight: '1.6' }}>
             {section.description}

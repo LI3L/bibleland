@@ -93,57 +93,79 @@ const AdminDashboard: React.FC = () => {
               onClick={() => navigate(`/admin/user/${user.uid}`)}
               style={{
                 display: 'flex',
-                alignItems: 'center',
+                flexDirection: 'column',
                 gap: '16px',
                 padding: '16px',
                 cursor: 'pointer',
-                transition: 'transform 0.1s ease'
+                transition: 'transform 0.1s ease',
+                boxSizing: 'border-box',
+                width: '100%'
               }}
               onMouseEnter={(e) => e.currentTarget.style.transform = 'scale(1.01)'}
               onMouseLeave={(e) => e.currentTarget.style.transform = 'scale(1)'}
             >
-              <div style={{ position: 'relative' }}>
-                {user.photoURL ? (
-                  <img 
-                    src={user.photoURL} 
-                    alt={user.fullName} 
-                    style={{ width: '56px', height: '56px', borderRadius: '50%' }}
-                  />
-                ) : (
-                  <div style={{ 
-                    width: '56px', height: '56px', borderRadius: '50%', backgroundColor: '#F2F2F7',
-                    display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#8E8E93'
-                  }}>
-                    <UserIcon size={24} />
-                  </div>
-                )}
-                {user.role === 'admin' && (
-                  <div style={{ 
-                    position: 'absolute', bottom: 0, right: 0, backgroundColor: '#E67E22',
-                    color: 'white', padding: '2px 6px', borderRadius: '4px', fontSize: '0.625rem', fontWeight: 900
-                  }}>ADMIN</div>
-                )}
-                {user.role === 'editor' && (
-                  <div style={{ 
-                    position: 'absolute', bottom: 0, right: 0, backgroundColor: '#059669',
-                    color: 'white', padding: '2px 6px', borderRadius: '4px', fontSize: '0.625rem', fontWeight: 900
-                  }}>EDITOR</div>
-                )}
-              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '16px', width: '100%' }}>
+                <div style={{ position: 'relative', flexShrink: 0 }}>
+                  {user.photoURL ? (
+                    <img 
+                      src={user.photoURL} 
+                      alt={user.fullName} 
+                      style={{ width: '48px', height: '48px', borderRadius: '50%' }}
+                    />
+                  ) : (
+                    <div style={{ 
+                      width: '48px', height: '48px', borderRadius: '50%', backgroundColor: '#F2F2F7',
+                      display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#8E8E93'
+                    }}>
+                      <UserIcon size={20} />
+                    </div>
+                  )}
+                  {user.role === 'admin' && (
+                    <div style={{ 
+                      position: 'absolute', bottom: -4, right: -4, backgroundColor: '#E67E22',
+                      color: 'white', padding: '2px 4px', borderRadius: '4px', fontSize: '0.5rem', fontWeight: 900,
+                      border: '2px solid white'
+                    }}>ADMIN</div>
+                  )}
+                  {user.role === 'editor' && (
+                    <div style={{ 
+                      position: 'absolute', bottom: -4, right: -4, backgroundColor: '#059669',
+                      color: 'white', padding: '2px 4px', borderRadius: '4px', fontSize: '0.5rem', fontWeight: 900,
+                      border: '2px solid white'
+                    }}>EDITOR</div>
+                  )}
+                </div>
 
-              <div style={{ flex: 1 }}>
-                <h3 style={{ margin: '0 0 4px 0', fontSize: '1.125rem' }}>{user.fullName}</h3>
-                <div style={{ color: '#8E8E93', fontSize: '0.875rem', display: 'flex', alignItems: 'center', gap: '12px' }}>
-                  <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                    <Clock size={14} />
-                    {user.lastLogin?.toDate ? user.lastLogin.toDate().toLocaleDateString('he-IL') : 'מעולם לא'}
-                  </span>
-                  <span>•</span>
-                  <span>{user.email}</span>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <h3 style={{ margin: '0 0 2px 0', fontSize: '1rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    {user.fullName}
+                  </h3>
+                  <div style={{ color: '#8E8E93', fontSize: '0.75rem', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                      <Clock size={12} />
+                      {user.lastLogin?.toDate ? user.lastLogin.toDate().toLocaleDateString('he-IL') : 'מעולם לא'}
+                    </span>
+                    <span>•</span>
+                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{user.email}</span>
+                  </div>
+                </div>
+
+                <div style={{ color: '#D1D1D6', flexShrink: 0 }}>
+                  <ChevronLeft size={20} />
                 </div>
               </div>
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }} onClick={(e) => e.stopPropagation()}>
+              <div 
+                style={{ 
+                  display: 'flex', 
+                  alignItems: 'center', 
+                  justifyContent: 'space-between',
+                  paddingTop: '12px',
+                  borderTop: '1px solid #F2F2F7'
+                }} 
+                onClick={(e) => e.stopPropagation()}
+              >
+                <span style={{ fontSize: '0.8rem', fontWeight: 600, color: '#8E8E93' }}>שינוי הרשאה:</span>
                 <select 
                   value={user.role || 'user'}
                   onChange={(e) => updateUserRole(user.uid, e.target.value as any)}
@@ -152,19 +174,17 @@ const AdminDashboard: React.FC = () => {
                     borderRadius: '8px',
                     border: '1px solid #E5E5EA',
                     fontSize: '0.8125rem',
-                    fontWeight: 600,
+                    fontWeight: 700,
                     backgroundColor: '#F2F2F7',
                     outline: 'none',
-                    cursor: 'pointer'
+                    cursor: 'pointer',
+                    color: user.role === 'admin' ? '#C16200' : user.role === 'editor' ? '#059669' : '#1C1C1E'
                   }}
                 >
-                  <option value="user">User</option>
-                  <option value="editor">Editor</option>
-                  <option value="admin">Admin</option>
+                  <option value="user">משתמש רגיל</option>
+                  <option value="editor">עורך (Editor)</option>
+                  <option value="admin">מנהל (Admin)</option>
                 </select>
-                <div style={{ color: '#D1D1D6' }}>
-                  <ChevronLeft size={20} />
-                </div>
               </div>
             </div>
           ))}

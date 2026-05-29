@@ -13,7 +13,7 @@ export interface UserProfile {
   fullName: string | null;
   email: string | null;
   photoURL: string | null;
-  role: 'user' | 'admin';
+  role: 'user' | 'admin' | 'editor';
   companyId?: string;
   companyName?: string;
   lastLogin?: any;
@@ -58,7 +58,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           fullName: user.displayName,
           email: user.email,
           photoURL: user.photoURL,
-          role: 'user'
+          role: user.email === 'ohadlanger1@gmail.com' ? 'admin' : 'user'
         };
         await setDoc(userRef, {
           ...basicData,
@@ -66,12 +66,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           firstLogin: serverTimestamp(),
         });
         setProfile(initialProfile);
-        setIsAdmin(false);
+        setIsAdmin(initialProfile.role === 'admin');
       } else {
-        await setDoc(userRef, basicData, { merge: true });
+        // For existing users, we still might want to force the initial admin role 
+        // if they haven't been promoted yet.
         const existingData = userSnap.data() as UserProfile;
-        setProfile(existingData);
-        setIsAdmin(existingData.role === 'admin');
+        let role = existingData.role;
+        
+        if (user.email === 'ohadlanger1@gmail.com' && role !== 'admin') {
+          role = 'admin';
+          await setDoc(userRef, { role }, { merge: true });
+        }
+
+        await setDoc(userRef, basicData, { merge: true });
+        setProfile({ ...existingData, ...basicData, role });
+        setIsAdmin(role === 'admin');
       }
     } catch (error) {
       console.error("Profile sync failed:", error);

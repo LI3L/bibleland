@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { collection, query, orderBy, onSnapshot } from 'firebase/firestore';
+import { collection, query, orderBy, onSnapshot, doc, updateDoc } from 'firebase/firestore';
 import { db } from '../../firebase';
 import { Search, User as UserIcon, Clock, ChevronLeft } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -12,7 +12,7 @@ interface UserProfile {
   photoURL: string;
   lastLogin: any;
   firstLogin: any;
-  role: string;
+  role: 'user' | 'admin' | 'editor';
 }
 
 const AdminDashboard: React.FC = () => {
@@ -34,6 +34,16 @@ const AdminDashboard: React.FC = () => {
 
     return () => unsubscribe();
   }, []);
+
+  const updateUserRole = async (uid: string, newRole: 'user' | 'admin' | 'editor') => {
+    try {
+      const userRef = doc(db, 'users', uid);
+      await updateDoc(userRef, { role: newRole });
+    } catch (error) {
+      console.error("Error updating role:", error);
+      alert("Failed to update role. Make sure you have admin permissions.");
+    }
+  };
 
   const filteredUsers = users.filter(user => 
     user.fullName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -113,6 +123,12 @@ const AdminDashboard: React.FC = () => {
                     color: 'white', padding: '2px 6px', borderRadius: '4px', fontSize: '0.625rem', fontWeight: 900
                   }}>ADMIN</div>
                 )}
+                {user.role === 'editor' && (
+                  <div style={{ 
+                    position: 'absolute', bottom: 0, right: 0, backgroundColor: '#059669',
+                    color: 'white', padding: '2px 6px', borderRadius: '4px', fontSize: '0.625rem', fontWeight: 900
+                  }}>EDITOR</div>
+                )}
               </div>
 
               <div style={{ flex: 1 }}>
@@ -127,8 +143,28 @@ const AdminDashboard: React.FC = () => {
                 </div>
               </div>
 
-              <div style={{ color: '#D1D1D6' }}>
-                <ChevronLeft size={20} />
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }} onClick={(e) => e.stopPropagation()}>
+                <select 
+                  value={user.role || 'user'}
+                  onChange={(e) => updateUserRole(user.uid, e.target.value as any)}
+                  style={{
+                    padding: '6px 12px',
+                    borderRadius: '8px',
+                    border: '1px solid #E5E5EA',
+                    fontSize: '0.8125rem',
+                    fontWeight: 600,
+                    backgroundColor: '#F2F2F7',
+                    outline: 'none',
+                    cursor: 'pointer'
+                  }}
+                >
+                  <option value="user">User</option>
+                  <option value="editor">Editor</option>
+                  <option value="admin">Admin</option>
+                </select>
+                <div style={{ color: '#D1D1D6' }}>
+                  <ChevronLeft size={20} />
+                </div>
               </div>
             </div>
           ))}

@@ -35,20 +35,60 @@ const LimudiyotList: React.FC = () => {
     localStorage.setItem(`story_${storyId}_completed`, String(newState));
   };
 
+  const totalStories = mockLimudiyot.reduce((acc, curr) => acc + curr.stories.length, 0);
+  const completedCount = Object.values(completedStories).filter(Boolean).length;
+  const progressPercentage = Math.round((completedCount / totalStories) * 100);
+
   return (
     <div className="page-container">
       <PageHeader title="לימודיות" />
 
-      <div style={{ 
-        backgroundColor: '#F3F4F6', 
-        padding: '12px 16px', 
-        borderRadius: '12px', 
-        fontSize: '0.875rem',
-        color: '#4B5563',
-        fontWeight: 600,
-        textAlign: 'center'
-      }}>
-        שלב הנוכחי: מוקדמות א'
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+        <div style={{ 
+          backgroundColor: '#F3F4F6', 
+          padding: '12px 16px', 
+          borderRadius: '12px', 
+          fontSize: '0.875rem',
+          color: '#4B5563',
+          fontWeight: 600,
+          textAlign: 'center'
+        }}>
+          שלב הנוכחי: מוקדמות א'
+        </div>
+
+        {/* Progress Bar Section */}
+        <div style={{ 
+          padding: '20px', 
+          backgroundColor: '#FFFFFF', 
+          display: 'flex', 
+          flexDirection: 'column', 
+          gap: '12px',
+          borderRadius: '24px'
+        }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span style={{ fontSize: '0.9rem', fontWeight: 700, color: 'var(--text-main)' }}>התקדמות כללית</span>
+            <span style={{ fontSize: '0.9rem', fontWeight: 800, color: 'var(--primary)' }}>{completedCount} / {totalStories}</span>
+          </div>
+          
+          <div style={{ 
+            height: '10px', 
+            width: '100%', 
+            backgroundColor: '#F2F2F7', 
+            borderRadius: '10px',
+            overflow: 'hidden'
+          }}>
+            <div style={{ 
+              height: '100%', 
+              width: `${progressPercentage}%`, 
+              backgroundColor: 'var(--primary)',
+              borderRadius: '10px',
+              transition: 'width 0.5s ease-out'
+            }} />
+          </div>
+          <p style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', textAlign: 'center', margin: 0 }}>
+            {progressPercentage}% מהסיפורים הושלמו
+          </p>
+        </div>
       </div>
 
       {mockLimudiyot.map((item) => (

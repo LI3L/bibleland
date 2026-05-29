@@ -1,0 +1,159 @@
+import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { ArrowRight, Book, Lock, ChevronLeft, CheckCircle2 } from 'lucide-react';
+import { mockLimudiyot } from '../data/mockData';
+
+const LimudiyotList: React.FC = () => {
+  const navigate = useNavigate();
+  const [completedStories, setCompletedStories] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    refreshCompletionStatus();
+  }, []);
+
+  const refreshCompletionStatus = () => {
+    const status: Record<string, boolean> = {};
+    mockLimudiyot.forEach(limudiyot => {
+      limudiyot.stories.forEach(story => {
+        const saved = localStorage.getItem(`story_${story.id}_completed`);
+        if (saved === 'true') {
+          status[story.id] = true;
+        }
+      });
+    });
+    setCompletedStories(status);
+  };
+
+  const toggleCompletion = (e: React.MouseEvent, storyId: string) => {
+    e.stopPropagation(); // Prevent navigating to the story
+    const currentState = !!completedStories[storyId];
+    const newState = !currentState;
+    
+    // Update local state and localStorage
+    setCompletedStories(prev => ({ ...prev, [storyId]: newState }));
+    localStorage.setItem(`story_${storyId}_completed`, String(newState));
+  };
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <div style={{ width: '24px' }}></div> {/* Spacer */}
+        <h2 style={{ fontSize: '1.25rem', fontWeight: 800 }}>לימודיות</h2>
+        <button onClick={() => navigate('/')} style={{ color: 'var(--text-main)' }}>
+          <ArrowRight size={28} />
+        </button>
+      </div>
+
+      <div style={{ 
+        backgroundColor: '#F3F4F6', 
+        padding: '12px 16px', 
+        borderRadius: '12px', 
+        fontSize: '0.875rem',
+        color: '#4B5563',
+        fontWeight: 600,
+        textAlign: 'center'
+      }}>
+        שלב הנוכחי: מוקדמות א'
+      </div>
+
+      {mockLimudiyot.map((item) => (
+        <div key={item.id} className="card" style={{ 
+          opacity: item.isLocked ? 0.7 : 1,
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '16px',
+          border: 'none',
+          backgroundColor: '#FDFBFA'
+        }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+              <h3 style={{ fontSize: '1.25rem', fontWeight: 800 }}>{item.title}</h3>
+              <p style={{ fontSize: '0.875rem', color: 'var(--text-secondary)' }}>{item.description}</p>
+            </div>
+            <div className="icon-box" style={{ backgroundColor: '#FFF4E5', color: '#C16200', borderRadius: '16px' }}>
+              {item.isLocked ? <Lock size={24} /> : <Book size={24} />}
+            </div>
+          </div>
+
+          {!item.isLocked && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              {item.stories.map((story) => (
+                 <div 
+                   key={story.id} 
+                   onClick={() => navigate(`/story/${story.id}`)}
+                   style={{ 
+                     display: 'flex', 
+                     alignItems: 'center', 
+                     justifyContent: 'space-between',
+                     padding: '20px',
+                     borderRadius: '20px',
+                     backgroundColor: 'white',
+                     boxShadow: 'var(--shadow-subtle)',
+                     cursor: 'pointer',
+                     border: '1px solid var(--border-color)'
+                   }}
+                 >
+                   <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+                     <div 
+                       onClick={(e) => toggleCompletion(e, story.id)}
+                       style={{ 
+                         color: completedStories[story.id] ? '#059669' : '#D1D1D1',
+                         transition: 'transform 0.2s ease',
+                         cursor: 'pointer'
+                       }}
+                       onMouseDown={(e) => e.currentTarget.style.transform = 'scale(0.9)'}
+                       onMouseUp={(e) => e.currentTarget.style.transform = 'scale(1)'}
+                     >
+                       {completedStories[story.id] ? <CheckCircle2 size={32} /> : <div style={{ width: '32px', height: '32px', borderRadius: '50%', border: '2px solid #D1D1D1' }} />}
+                     </div>
+                     <div style={{ display: 'flex', flexDirection: 'column' }}>
+                       <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', fontWeight: 600 }}>{story.reference}</span>
+                       <span style={{ fontWeight: 800, fontSize: '1.125rem' }}>{story.title}</span>
+                       <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>לחצו על העיגול לסימון השלמה</span>
+                     </div>
+                   </div>
+                   <ChevronLeft size={20} color="#D1D1D6" />
+                 </div>
+              ))}
+              
+              <button 
+                className="btn-primary" 
+                style={{ 
+                  marginTop: '12px',
+                  width: '100%', 
+                  padding: '18px', 
+                  fontSize: '1rem',
+                  borderRadius: '16px',
+                  backgroundColor: 'var(--primary)'
+                }}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (item.stories.length > 0) navigate(`/story/${item.stories[0].id}`);
+                }}
+              >
+                כניסה ללימודית
+                <ChevronLeft size={20} />
+              </button>
+            </div>
+          )}
+
+          {item.isLocked && (
+            <div style={{ 
+              backgroundColor: '#F2F2F7', 
+              padding: '16px', 
+              borderRadius: '16px',
+              textAlign: 'center',
+              fontSize: '0.875rem',
+              color: 'var(--text-secondary)',
+              fontWeight: 700
+            }}>
+              ייפתח במועד מאוחר יותר
+            </div>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+};
+
+export default LimudiyotList;

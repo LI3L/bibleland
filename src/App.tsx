@@ -58,6 +58,22 @@ const AdminRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   );
 };
 
+const EditorRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { user, isEditor, loading } = useAuth();
+  
+  if (loading) return <div>טוען...</div>;
+  if (!user || !isEditor) return <Navigate to="/" />;
+  
+  return (
+    <>
+      <Header />
+      <main className="main-content">
+        {children}
+      </main>
+    </>
+  );
+};
+
 const PageTracker: React.FC = () => {
   const location = useLocation();
   const { logActivity } = useActivity();
@@ -133,15 +149,33 @@ const App: React.FC = () => {
           } />
 
           <Route path="/admin" element={
-            <AdminRoute>
+            <EditorRoute>
               <AdminDashboard />
-            </AdminRoute>
+            </EditorRoute>
           } />
           
           <Route path="/admin/user/:userId" element={
             <AdminRoute>
               <UserActivity />
             </AdminRoute>
+          } />
+
+          <Route path="/admin/companies" element={
+            <EditorRoute>
+              <div>ניהול פלוגות (בקרוב)</div>
+            </EditorRoute>
+          } />
+
+          <Route path="/admin/edit-limudiya/:id" element={
+            <EditorRoute>
+              <div>עריכת לימודיה (בקרוב)</div>
+            </EditorRoute>
+          } />
+
+          <Route path="/admin/edit-story/:id" element={
+            <EditorRoute>
+              <div>עריכת סיפור (בקרוב)</div>
+            </EditorRoute>
           } />
         </Routes>
       </Router>

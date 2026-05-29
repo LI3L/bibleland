@@ -25,6 +25,7 @@ interface AuthContextType {
   profile: UserProfile | null;
   loading: boolean;
   isAdmin: boolean;
+  isEditor: boolean;
   login: () => Promise<void>;
   logout: () => Promise<void>;
   refreshProfile: () => Promise<void>;
@@ -37,6 +38,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [isEditor, setIsEditor] = useState(false);
 
   const syncProfile = async (user: User) => {
     try {
@@ -67,6 +69,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         });
         setProfile(initialProfile);
         setIsAdmin(initialProfile.role === 'admin');
+        setIsEditor(initialProfile.role === 'admin' || initialProfile.role === 'editor');
       } else {
         // For existing users, we still might want to force the initial admin role 
         // if they haven't been promoted yet.
@@ -81,6 +84,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         await setDoc(userRef, basicData, { merge: true });
         setProfile({ ...existingData, ...basicData, role });
         setIsAdmin(role === 'admin');
+        setIsEditor(role === 'admin' || role === 'editor');
       }
     } catch (error) {
       console.error("Profile sync failed:", error);
@@ -97,6 +101,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setUser(null);
         setProfile(null);
         setIsAdmin(false);
+        setIsEditor(false);
       }
       setLoading(false);
     });
@@ -140,7 +145,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   return (
-    <AuthContext.Provider value={{ user, profile, loading, isAdmin, login, logout, refreshProfile }}>
+    <AuthContext.Provider value={{ user, profile, loading, isAdmin, isEditor, login, logout, refreshProfile }}>
       {children}
     </AuthContext.Provider>
   );

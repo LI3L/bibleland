@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams, useNavigate } from 'react-router-dom';
 import { 
   HelpCircle, 
   MessageSquare, 
@@ -7,9 +7,11 @@ import {
   Map as MapIcon, 
   Headphones,
   Info,
-  X
+  X,
+  Edit2
 } from 'lucide-react';
 import PageHeader from '../components/PageHeader';
+import { useAuth } from '../context/AuthContext';
 import { mockLimudiyot } from '../data/mockData';
 import { useActivity } from '../hooks/useActivity';
 
@@ -17,7 +19,9 @@ type TabType = 'text' | 'background' | 'glossary' | 'interpretation' | 'extensio
 
 const StoryView: React.FC = () => {
   const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
   const { logActivity } = useActivity();
+  const { isEditor } = useAuth();
   const [activeTab, setActiveTab] = useState<TabType>('text');
   const [hoveredWord, setHoveredWord] = useState<{ word: string; meaning: string; x: number; y: number } | null>(null);
   const textContainerRef = useRef<HTMLDivElement>(null);
@@ -163,24 +167,47 @@ const StoryView: React.FC = () => {
   return (
     <div className="page-container">
       <PageHeader title={story.title} backTo="/limudiyot">
-        <button 
-          style={{ 
-            padding: '8px 16px', 
-            borderRadius: '12px', 
-            backgroundColor: '#1C1C1E', 
-            color: 'white', 
-            display: 'flex', 
-            alignItems: 'center', 
-            gap: '8px', 
-            fontWeight: 600, 
-            fontSize: '0.9rem',
-            border: 'none',
-            cursor: 'pointer'
-          }}
-        >
-          <Headphones size={18} />
-          האזן
-        </button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          {isEditor && (
+            <button 
+              onClick={() => navigate(`/admin/edit-story/${story.id}`)}
+              style={{ 
+                padding: '8px 12px', 
+                borderRadius: '12px', 
+                backgroundColor: '#F2F2F7', 
+                color: '#8E8E93', 
+                display: 'flex', 
+                alignItems: 'center', 
+                gap: '6px', 
+                fontWeight: 600, 
+                fontSize: '0.8rem',
+                border: 'none',
+                cursor: 'pointer'
+              }}
+            >
+              <Edit2 size={16} />
+              ערוך
+            </button>
+          )}
+          <button 
+            style={{ 
+              padding: '8px 16px', 
+              borderRadius: '12px', 
+              backgroundColor: '#1C1C1E', 
+              color: 'white', 
+              display: 'flex', 
+              alignItems: 'center', 
+              gap: '8px', 
+              fontWeight: 600, 
+              fontSize: '0.9rem',
+              border: 'none',
+              cursor: 'pointer'
+            }}
+          >
+            <Headphones size={18} />
+            האזן
+          </button>
+        </div>
       </PageHeader>
 
       <hr style={{ border: 'none', borderTop: '1px solid var(--border-color)', margin: '0 -20px' }} />

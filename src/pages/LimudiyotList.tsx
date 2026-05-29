@@ -1,11 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Book, Lock, ChevronLeft, CheckCircle2 } from 'lucide-react';
+import { Book, Lock, ChevronLeft, CheckCircle2, Plus, Edit2 } from 'lucide-react';
 import PageHeader from '../components/PageHeader';
+import { useAuth } from '../context/AuthContext';
 import { mockLimudiyot } from '../data/mockData';
 
 const LimudiyotList: React.FC = () => {
   const navigate = useNavigate();
+  const { isEditor } = useAuth();
   const [completedStories, setCompletedStories] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
@@ -41,7 +43,26 @@ const LimudiyotList: React.FC = () => {
 
   return (
     <div className="page-container">
-      <PageHeader title="לימודיות" />
+      <PageHeader title="לימודיות">
+        {isEditor && (
+          <button 
+            onClick={() => navigate('/admin/edit-limudiya/new')}
+            style={{ 
+              backgroundColor: 'var(--primary)', 
+              color: 'white', 
+              width: '40px', 
+              height: '40px', 
+              borderRadius: '50%',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              boxShadow: '0 4px 12px rgba(193, 98, 0, 0.3)'
+            }}
+          >
+            <Plus size={24} />
+          </button>
+        )}
+      </PageHeader>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
         <div style={{ 
@@ -105,8 +126,22 @@ const LimudiyotList: React.FC = () => {
               <h3 style={{ fontSize: '1.25rem', fontWeight: 800 }}>{item.title}</h3>
               <p style={{ fontSize: '0.875rem', color: 'var(--text-secondary)' }}>{item.description}</p>
             </div>
-            <div className="icon-box" style={{ backgroundColor: '#FFF4E5', color: '#C16200', borderRadius: '16px' }}>
-              {item.isLocked ? <Lock size={24} /> : <Book size={24} />}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+              {isEditor && (
+                <button 
+                  onClick={(e) => { e.stopPropagation(); navigate(`/admin/edit-limudiya/${item.id}`); }}
+                  style={{ 
+                    width: '40px', height: '40px', borderRadius: '12px', 
+                    backgroundColor: '#F2F2F7', color: '#8E8E93',
+                    display: 'flex', alignItems: 'center', justifyContent: 'center'
+                  }}
+                >
+                  <Edit2 size={18} />
+                </button>
+              )}
+              <div className="icon-box" style={{ backgroundColor: '#FFF4E5', color: '#C16200', borderRadius: '16px' }}>
+                {item.isLocked ? <Lock size={24} /> : <Book size={24} />}
+              </div>
             </div>
           </div>
 

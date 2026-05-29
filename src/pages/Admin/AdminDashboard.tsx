@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { collection, query, orderBy, onSnapshot, doc, updateDoc } from 'firebase/firestore';
 import { db } from '../../firebase';
-import { Search, User as UserIcon, Clock, ChevronLeft } from 'lucide-react';
+import { Search, User as UserIcon, Clock, ChevronDown, ChevronUp, Check, ChevronLeft } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import PageHeader from '../../components/PageHeader';
 
@@ -19,6 +19,7 @@ const AdminDashboard: React.FC = () => {
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [loading, setLoading] = useState(true);
+  const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -97,12 +98,11 @@ const AdminDashboard: React.FC = () => {
                 gap: '16px',
                 padding: '16px',
                 cursor: 'pointer',
-                transition: 'transform 0.1s ease',
+                transition: 'box-shadow 0.2s ease',
                 boxSizing: 'border-box',
-                width: '100%'
+                width: '100%',
+                position: 'relative'
               }}
-              onMouseEnter={(e) => e.currentTarget.style.transform = 'scale(1.01)'}
-              onMouseLeave={(e) => e.currentTarget.style.transform = 'scale(1)'}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: '16px', width: '100%' }}>
                 <div style={{ position: 'relative', flexShrink: 0 }}>
@@ -158,33 +158,80 @@ const AdminDashboard: React.FC = () => {
               <div 
                 style={{ 
                   display: 'flex', 
-                  alignItems: 'center', 
-                  justifyContent: 'space-between',
+                  flexDirection: 'column',
                   paddingTop: '12px',
-                  borderTop: '1px solid #F2F2F7'
+                  borderTop: '1px solid #F2F2F7',
+                  position: 'relative'
                 }} 
                 onClick={(e) => e.stopPropagation()}
               >
-                <span style={{ fontSize: '0.8rem', fontWeight: 600, color: '#8E8E93' }}>שינוי הרשאה:</span>
-                <select 
-                  value={user.role || 'user'}
-                  onChange={(e) => updateUserRole(user.uid, e.target.value as any)}
+                <div 
+                  onClick={() => setActiveDropdown(activeDropdown === user.uid ? null : user.uid)}
                   style={{
-                    padding: '6px 12px',
-                    borderRadius: '8px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    padding: '10px 16px',
+                    borderRadius: '12px',
+                    backgroundColor: '#F8F9FA',
                     border: '1px solid #E5E5EA',
-                    fontSize: '0.8125rem',
-                    fontWeight: 700,
-                    backgroundColor: '#F2F2F7',
-                    outline: 'none',
-                    cursor: 'pointer',
-                    color: user.role === 'admin' ? '#C16200' : user.role === 'editor' ? '#059669' : '#1C1C1E'
+                    cursor: 'pointer'
                   }}
                 >
-                  <option value="user">משתמש רגיל</option>
-                  <option value="editor">עורך (Editor)</option>
-                  <option value="admin">מנהל (Admin)</option>
-                </select>
+                  <span style={{ fontSize: '0.875rem', fontWeight: 600, color: '#8E8E93' }}>הרשאה:</span>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <span style={{ 
+                      fontSize: '0.9rem', 
+                      fontWeight: 800, 
+                      color: user.role === 'admin' ? '#C16200' : user.role === 'editor' ? '#059669' : '#1C1C1E'
+                    }}>
+                      {user.role === 'admin' ? 'מנהל (Admin)' : user.role === 'editor' ? 'עורך (Editor)' : 'משתמש רגיל'}
+                    </span>
+                    {activeDropdown === user.uid ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                  </div>
+                </div>
+
+                {activeDropdown === user.uid && (
+                  <div style={{
+                    position: 'absolute',
+                    top: '100%',
+                    left: 0,
+                    right: 0,
+                    backgroundColor: 'white',
+                    borderRadius: '12px',
+                    boxShadow: '0 4px 20px rgba(0,0,0,0.15)',
+                    zIndex: 10,
+                    marginTop: '4px',
+                    padding: '8px',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '4px'
+                  }}>
+                    {(['user', 'editor', 'admin'] as const).map((role) => (
+                      <div 
+                        key={role}
+                        onClick={() => {
+                          updateUserRole(user.uid, role);
+                          setActiveDropdown(null);
+                        }}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          padding: '12px 16px',
+                          borderRadius: '8px',
+                          backgroundColor: user.role === role ? '#FFF4E5' : 'transparent',
+                          cursor: 'pointer',
+                          fontWeight: user.role === role ? 800 : 600,
+                          color: user.role === role ? '#C16200' : '#1C1C1E'
+                        }}
+                      >
+                        <span>{role === 'admin' ? 'מנהל (Admin)' : role === 'editor' ? 'עורך (Editor)' : 'משתמש רגיל'}</span>
+                        {user.role === role && <Check size={16} />}
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
           ))}

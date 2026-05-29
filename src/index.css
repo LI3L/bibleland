@@ -86,11 +86,11 @@ a {
   padding: 20px;
   box-shadow: var(--shadow-subtle);
   border: 1px solid var(--border-color);
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  transition: box-shadow 0.2s ease;
 }
 
 .card:active {
-  transform: scale(0.98);
+  opacity: 0.9;
 }
 
 .btn-primary {

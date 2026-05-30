@@ -1,42 +1,73 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { 
   HelpCircle, 
   MessageSquare, 
-  PlusCircle, 
   Map as MapIcon, 
   Headphones,
   Info,
-  X,
-  Edit2
+  X
 } from 'lucide-react';
 import PageHeader from '../components/PageHeader';
-import { useAuth } from '../context/AuthContext';
-import { mockLimudiyot } from '../data/mockData';
 import { useActivity } from '../hooks/useActivity';
+import { doc, onSnapshot } from 'firebase/firestore';
+import { db } from '../firebase';
+import { createNikkudInsensitiveRegex, stripNikkud } from '../utils/hebrew';
 
 type TabType = 'text' | 'background' | 'glossary' | 'interpretation' | 'extensions' | 'map';
 
+interface GlossaryItem {
+  word: string;
+  meaning: string;
+}
+
+interface Story {
+  id: string;
+  title: string;
+  reference: string;
+  text: string;
+  summary: string;
+  background: string;
+  extensions: string;
+  glossary: GlossaryItem[];
+  mapLocation: {
+    lat: number;
+    lng: number;
+    name: string;
+  };
+}
+
 const StoryView: React.FC = () => {
   const { id } = useParams<{ id: string }>();
-  const navigate = useNavigate();
   const { logActivity } = useActivity();
-  const { isEditor } = useAuth();
   const [activeTab, setActiveTab] = useState<TabType>('text');
   const [hoveredWord, setHoveredWord] = useState<{ word: string; meaning: string; x: number; y: number } | null>(null);
   const textContainerRef = useRef<HTMLDivElement>(null);
-
-  const story = mockLimudiyot.flatMap(l => l.stories).find(s => s.id === id);
+  const [story, setStory] = useState<Story | null>(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (id && story) {
-      logActivity('CONTENT_READ', { storyId: id, storyTitle: story.title });
-    }
-  }, [id, story, logActivity]);
+    if (!id) return;
+    
+    // Use onSnapshot for real-time updates while editing
+    const unsubscribe = onSnapshot(doc(db, 'stories', id), (docSnap) => {
+      if (docSnap.exists()) {
+        const storyData = { id: docSnap.id, ...docSnap.data() } as Story;
+        setStory(storyData);
+        logActivity('CONTENT_READ', { storyId: id, storyTitle: storyData.title });
+      } else {
+        setStory(null);
+      }
+      setLoading(false);
+    });
+
+    return () => unsubscribe();
+  }, [id, logActivity]);
 
   const handleWordClick = useCallback((e: React.MouseEvent, word: string, meaning: string) => {
     e.stopPropagation();
-    const rect = (e.target as HTMLElement).getBoundingClientRect();
+    const target = e.currentTarget as HTMLElement;
+    const rect = target.getBoundingClientRect();
     const containerRect = textContainerRef.current?.getBoundingClientRect();
     
     if (containerRect) {
@@ -55,7 +86,19 @@ const StoryView: React.FC = () => {
     return () => window.removeEventListener('click', handleClickOutside);
   }, []);
 
-  if (!story) return <div style={{ padding: '20px', textAlign: 'center' }}>הסיפור לא נמצא</div>;
+  if (loading) return (
+    <div className="page-container">
+      <PageHeader title="טוען..." />
+      <div style={{ textAlign: 'center', padding: '40px' }}>טוען סיפור...</div>
+    </div>
+  );
+
+  if (!story) return (
+    <div className="page-container">
+      <PageHeader title="לא נמצא" />
+      <div style={{ padding: '20px', textAlign: 'center' }}>הסיפור לא נמצא</div>
+    </div>
+  );
 
   const tabs: { id: TabType; label: string; icon: React.ReactNode; color: string; bgColor: string }[] = [
     { id: 'background', label: 'רקע כללי', icon: <Info size={18} />, color: '#2563EB', bgColor: '#EFF6FF' },
@@ -66,25 +109,33 @@ const StoryView: React.FC = () => {
   ];
 
   const renderTextWithGlossary = (text: string) => {
+    if (!story.glossary || story.glossary.length === 0) return [text];
+    
     let parts: (string | React.ReactNode)[] = [text];
     
-    story.glossary.forEach(({ word, meaning }) => {
+    // Sort glossary by length descending to match longer phrases first
+    const sortedGlossary = [...story.glossary].sort((a, b) => b.word.length - a.word.length);
+    
+    sortedGlossary.forEach(({ word, meaning }) => {
       const newParts: (string | React.ReactNode)[] = [];
+      const regex = createNikkudInsensitiveRegex(word);
+      const strippedWord = stripNikkud(word);
+      
       parts.forEach(part => {
         if (typeof part !== 'string') {
           newParts.push(part);
           return;
         }
 
-        const regex = new RegExp(`(${word})`, 'g');
         const split = part.split(regex);
         
         split.forEach((subPart, i) => {
-          if (subPart === word) {
+          // Check if subPart matches the glossary word (ignoring nikkud)
+          if (stripNikkud(subPart) === strippedWord && subPart !== '') {
             newParts.push(
               <span 
-                key={`${word}-${i}`}
-                onClick={(e) => handleWordClick(e, word, meaning)}
+                key={`${word}-${i}-${subPart}`}
+                onClick={(e) => handleWordClick(e, subPart, meaning)}
                 style={{ 
                   color: '#D97706', 
                   borderBottom: '2px dashed #D97706', 
@@ -152,7 +203,7 @@ const StoryView: React.FC = () => {
           {activeTab === 'extensions' && story.extensions}
           {activeTab === 'map' && (
             <div>
-              <p>מיקום: {story.mapLocation.name}</p>
+              <p>מיקום: {story.mapLocation?.name}</p>
               <div style={{ 
                 width: '100%', height: '120px', backgroundColor: '#E5E5EA', borderRadius: 'var(--radius-md)',
                 marginTop: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center'
@@ -166,29 +217,8 @@ const StoryView: React.FC = () => {
 
   return (
     <div className="page-container">
-      <PageHeader title={story.title} backTo="/limudiyot">
+      <PageHeader title={story.title}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          {isEditor && (
-            <button 
-              onClick={() => navigate(`/admin/edit-story/${story.id}`)}
-              style={{ 
-                padding: '8px 12px', 
-                borderRadius: '12px', 
-                backgroundColor: '#F2F2F7', 
-                color: '#8E8E93', 
-                display: 'flex', 
-                alignItems: 'center', 
-                gap: '6px', 
-                fontWeight: 600, 
-                fontSize: '0.8rem',
-                border: 'none',
-                cursor: 'pointer'
-              }}
-            >
-              <Edit2 size={16} />
-              ערוך
-            </button>
-          )}
           <button 
             style={{ 
               padding: '8px 16px', 

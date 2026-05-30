@@ -1,10 +1,10 @@
 import React from 'react';
-import { Menu, Book, LogOut, Settings } from 'lucide-react';
+import { Menu, Book, Settings } from 'lucide-react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
 const Header: React.FC = () => {
-  const { user, logout, isAdmin } = useAuth();
+  const { user, isAdmin } = useAuth();
   const navigate = useNavigate();
 
   return (
@@ -64,7 +64,6 @@ const Header: React.FC = () => {
           </Link>
         )}
         {user ? (
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
             <Link to="/profile" style={{ display: 'flex', alignItems: 'center' }}>
               <img 
                 src={user.photoURL || ''} 
@@ -78,10 +77,6 @@ const Header: React.FC = () => {
                 }} 
               />
             </Link>
-            <div onClick={logout} style={{ color: '#8E8E93', cursor: 'pointer', display: 'flex', alignItems: 'center' }}>
-              <LogOut size={28} />
-            </div>
-          </div>
         ) : (
           <div style={{ color: '#1C1C1E' }}>
             <Menu size={28} />

@@ -1,15 +1,69 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    
+    function userExists() {
+      return exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+    
+    function getUserData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isEditor() {
+      return isSignedIn() && (getUserData().role == 'editor' || getUserData().role == 'admin');
+    }
+    
+    function isAdmin() {
+      return isSignedIn() && getUserData().role == 'admin';
+    }
+
+    // Users can read/write their own profile
     match /users/{userId} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
+      allow read, write: if isSignedIn() && request.auth.uid == userId;
+      allow list, get, update: if isAdmin();
     }
+
+    // Public content: any signed-in user can read
+    match /limudiyot/{limudiyaId} {
+      allow read: if isSignedIn();
+      allow write: if isEditor();
+    }
+
+    match /stories/{storyId} {
+      allow read: if isSignedIn();
+      allow write: if isEditor();
+    }
+
+    match /companies/{companyId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    // Activities: users write their own, admins read all
     match /activities/{activityId} {
-      allow create: if request.auth != null;
-      allow read: if request.auth != null && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+      allow create: if isSignedIn();
+      allow read, list: if isAdmin();
     }
-    match /{document=**} {
-      allow read, write: if request.auth != null && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+
+    // User progress
+    match /userProgress/{userId} {
+      allow read, write: if isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Tests
+    match /tests/{testId} {
+      allow read, write: if isSignedIn();
+    }
+
+    // Test Submissions
+    match /testSubmissions/{submissionId} {
+      allow read, write: if isSignedIn();
     }
   }
 }

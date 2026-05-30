@@ -5,16 +5,23 @@ import Home from './pages/Home';
 import Explanation from './pages/Explanation';
 import NavigationRun from './pages/NavigationRun';
 import NavigationQuestion from './pages/NavigationQuestion';
+import LimudiyaEditor from './pages/admin/LimudiyaEditor';
+import StoryEditor from './pages/admin/StoryEditor';
+import CompanyManager from './pages/admin/CompanyManager';
 import LimudiyotList from './pages/LimudiyotList';
 import StoryView from './pages/StoryView';
 import Progress from './pages/Progress';
 import Login from './pages/Login';
 import CompanySelect from './pages/CompanySelect';
 import Profile from './pages/Profile';
-import AdminDashboard from './pages/Admin/AdminDashboard';
-import UserActivity from './pages/Admin/UserActivity';
+import AdminDashboard from './pages/admin/AdminDashboard';
+import UserManagement from './pages/admin/UserManagement';
+import UserActivity from './pages/admin/UserActivity';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { UserProgressProvider } from './context/UserProgressContext';
 import { useActivity } from './hooks/useActivity';
+import TestEditor from './pages/admin/TestEditor';
+import TestView from './pages/TestView';
 
 const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user, profile, loading } = useAuth();
@@ -91,94 +98,118 @@ const PageTracker: React.FC = () => {
 const App: React.FC = () => {
   return (
     <AuthProvider>
-      <Router>
-        <PageTracker />
-        <Routes>
-          <Route path="/login" element={<Login />} />
-          <Route path="/select-company" element={
-            <ProtectedRoute>
-              <CompanySelect />
-            </ProtectedRoute>
-          } />
-          <Route path="/profile" element={
-            <ProtectedRoute>
-              <Profile />
-            </ProtectedRoute>
-          } />
-          
-          <Route path="/" element={
-            <ProtectedRoute>
-              <Home />
-            </ProtectedRoute>
-          } />
-          
-          <Route path="/explanation" element={
-            <ProtectedRoute>
-              <Explanation />
-            </ProtectedRoute>
-          } />
-          
-          <Route path="/navigation" element={
-            <ProtectedRoute>
-              <NavigationRun />
-            </ProtectedRoute>
-          } />
-          
-          <Route path="/navigation/run/:id" element={
-            <ProtectedRoute>
-              <NavigationQuestion />
-            </ProtectedRoute>
-          } />
-          
-          <Route path="/limudiyot" element={
-            <ProtectedRoute>
-              <LimudiyotList />
-            </ProtectedRoute>
-          } />
-          
-          <Route path="/story/:id" element={
-            <ProtectedRoute>
-              <StoryView />
-            </ProtectedRoute>
-          } />
-          
-          <Route path="/progress" element={
-            <ProtectedRoute>
-              <Progress />
-            </ProtectedRoute>
-          } />
+      <UserProgressProvider>
+        <Router>
+          <PageTracker />
+          <Routes>
+            {/* ... routes ... */}
+            <Route path="/login" element={<Login />} />
+            {/* ... other routes remain the same ... */}
+            <Route path="/select-company" element={
+              <ProtectedRoute>
+                <CompanySelect />
+              </ProtectedRoute>
+            } />
+            <Route path="/profile" element={
+              <ProtectedRoute>
+                <Profile />
+              </ProtectedRoute>
+            } />
+            
+            <Route path="/" element={
+              <ProtectedRoute>
+                <Home />
+              </ProtectedRoute>
+            } />
+            
+            <Route path="/explanation" element={
+              <ProtectedRoute>
+                <Explanation />
+              </ProtectedRoute>
+            } />
+            
+            <Route path="/navigation" element={
+              <ProtectedRoute>
+                <NavigationRun />
+              </ProtectedRoute>
+            } />
+            
+            <Route path="/navigation/run/:id" element={
+              <ProtectedRoute>
+                <NavigationQuestion />
+              </ProtectedRoute>
+            } />
+            
+            <Route path="/limudiyot" element={
+              <ProtectedRoute>
+                <LimudiyotList />
+              </ProtectedRoute>
+            } />
+            
+            <Route path="/story/:id" element={
+              <ProtectedRoute>
+                <StoryView />
+              </ProtectedRoute>
+            } />
+            
+            <Route path="/progress" element={
+              <ProtectedRoute>
+                <Progress />
+              </ProtectedRoute>
+            } />
+            
+            <Route path="/test/:id" element={
+              <ProtectedRoute>
+                <TestView />
+              </ProtectedRoute>
+            } />
 
-          <Route path="/admin" element={
-            <EditorRoute>
-              <AdminDashboard />
-            </EditorRoute>
-          } />
-          
-          <Route path="/admin/user/:userId" element={
-            <AdminRoute>
-              <UserActivity />
-            </AdminRoute>
-          } />
 
-          <Route path="/admin/companies" element={
-            <EditorRoute>
-              <div>ניהול פלוגות (בקרוב)</div>
-            </EditorRoute>
-          } />
-
-          <Route path="/admin/edit-limudiya/:id" element={
-            <EditorRoute>
-              <div>עריכת לימודיה (בקרוב)</div>
-            </EditorRoute>
-          } />
-
-          <Route path="/admin/edit-story/:id" element={
-            <EditorRoute>
-              <div>עריכת סיפור (בקרוב)</div>
-            </EditorRoute>
-          } />
-        </Routes>
-      </Router>
+            <Route path="/admin">
+              <Route index element={
+                <EditorRoute>
+                  <AdminDashboard />
+                </EditorRoute>
+              } />
+              <Route path="users" element={
+                <AdminRoute>
+                  <UserManagement />
+                </AdminRoute>
+              } />
+              <Route path="manage-content" element={
+                <EditorRoute>
+                  <LimudiyotList isAdminMode={true} />
+                </EditorRoute>
+              } />
+              <Route path="user/:userId" element={
+                <AdminRoute>
+                  <UserActivity />
+                </AdminRoute>
+              } />
+              <Route path="companies" element={
+                <EditorRoute>
+                  <CompanyManager />
+                </EditorRoute>
+              } />
+              <Route path="edit-limudiya/:id" element={
+                <EditorRoute>
+                  <LimudiyaEditor />
+                </EditorRoute>
+              } />
+              <Route path="edit-story/:id" element={
+                <EditorRoute>
+                  <StoryEditor />
+                </EditorRoute>
+              } />
+              <Route path="edit-test/:id" element={
+                <EditorRoute>
+                  <TestEditor />
+                </EditorRoute>
+              } />
+            </Route>
+          </Routes>
+        </Router>
+      </UserProgressProvider>
     </AuthProvider>
   );
 };

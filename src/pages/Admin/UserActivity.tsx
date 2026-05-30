@@ -69,7 +69,7 @@ const UserActivity: React.FC = () => {
 
   return (
     <div className="page-container">
-      <PageHeader title="פעילות משתמש" backTo="/admin" />
+      <PageHeader title="פעילות משתמש" />
 
       {userProfile && (
         <div className="card" style={{ display: 'flex', alignItems: 'center', gap: '16px', padding: '20px' }}>

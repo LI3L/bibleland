@@ -1,14 +1,34 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Users, Check } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { mockCompanies } from '../data/mockData';
-import { doc, updateDoc } from 'firebase/firestore';
+import { collection, query, orderBy, onSnapshot, doc, updateDoc } from 'firebase/firestore';
 import { db } from '../firebase';
+
+interface Company {
+  id: string;
+  name: string;
+}
 
 const CompanySelect: React.FC = () => {
   const { user, profile, refreshProfile } = useAuth();
+  const [companies, setCompanies] = useState<Company[]>([]);
+  const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
+
+  useEffect(() => {
+    const q = query(collection(db, 'companies'), orderBy('name', 'asc'));
+    const unsubscribe = onSnapshot(q, (snapshot) => {
+      const companiesData = snapshot.docs.map(doc => ({
+        id: doc.id,
+        ...doc.data()
+      } as Company));
+      setCompanies(companiesData);
+      setLoading(false);
+    });
+
+    return () => unsubscribe();
+  }, []);
 
   const handleSelect = async (companyId: string, companyName: string) => {
     if (!user) return;
@@ -26,6 +46,14 @@ const CompanySelect: React.FC = () => {
       alert("שגיאה בעדכון הפלוגה. נסה שוב.");
     }
   };
+
+  if (loading) {
+    return (
+      <div style={{ height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: '#FEF9F3' }}>
+        <div style={{ fontWeight: 800, color: '#E67E22' }}>טוען פלוגות...</div>
+      </div>
+    );
+  }
 
   return (
     <div style={{ 
@@ -49,7 +77,7 @@ const CompanySelect: React.FC = () => {
         width: '100%', 
         maxWidth: '400px' 
       }}>
-        {mockCompanies.map((company) => (
+        {companies.map((company) => (
           <div 
             key={company.id}
             onClick={() => handleSelect(company.id, company.name)}

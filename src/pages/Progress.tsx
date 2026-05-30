@@ -1,92 +1,73 @@
 import React from 'react';
-import { BarChart3, Users } from 'lucide-react';
 import PageHeader from '../components/PageHeader';
-import { mockCompanies } from '../data/mockData';
+import CompanyCrown from '../components/CompanyCrown';
+import ProgressGraph from '../components/ProgressGraph';
+import Leaderboard from '../components/Leaderboard';
+import { useStatistics } from '../hooks/useStatistics';
 
 const Progress: React.FC = () => {
-  const sortedCompanies = [...mockCompanies].sort((a, b) => b.averageScore - a.averageScore);
-  const leader = sortedCompanies[0];
+  const { companies, leaderboard, loading, error } = useStatistics();
+
+  if (loading) {
+    return (
+      <div className="page-container" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '60vh', gap: '16px' }}>
+        <div style={{ 
+          width: '48px', height: '48px', borderRadius: '50%',
+          border: '4px solid #F2F2F7', borderTopColor: '#FFD700',
+          animation: 'spin 0.8s linear infinite'
+        }} />
+        <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+        <p style={{ fontWeight: 700, color: '#8E8E93' }}>טוען נתונים...</p>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="page-container">
+        <div className="card" style={{ textAlign: 'center', padding: '40px', color: '#DC2626' }}>
+          <p style={{ fontWeight: 700 }}>{error}</p>
+        </div>
+      </div>
+    );
+  }
+
+  const leader = companies[0];
 
   return (
-    <div className="page-container">
-      <PageHeader title="גרף התקדמות" />
+    <div className="page-container" style={{ paddingBottom: '40px', display: 'flex', flexDirection: 'column', gap: '24px' }}>
+      <PageHeader title="לוח הישגים" />
 
-      {/* Main Stats Card */}
-      <div className="card" style={{ padding: '30px 24px' }}>
-        <h3 style={{ fontSize: '1.5rem', fontWeight: 900, marginBottom: '32px', textAlign: 'center' }}>סטטיסטיקת פלוגות</h3>
-        
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '40px' }}>
-          {sortedCompanies.map((company) => (
-            <div key={company.id} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                {/* Score on the Left */}
-                <span style={{ fontWeight: 900, color: '#D97706', fontSize: '2rem' }}>{company.averageScore}</span>
-                
-                {/* Info in the Middle/Right */}
-                <div style={{ textAlign: 'right', flex: 1, paddingRight: '20px' }}>
-                  <div style={{ fontWeight: 900, fontSize: '1.25rem', marginBottom: '8px', color: '#1C1C1E' }}>{company.name}</div>
-                  <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '16px', fontSize: '0.8125rem', color: '#8E8E93', fontWeight: 600 }}>
-                    <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                      {company.successRate}% הצלחה
-                      <BarChart3 size={14} />
-                    </span>
-                    <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                      {company.fillingsCount} מילויים
-                      <Users size={14} />
-                    </span>
-                  </div>
-                </div>
-              </div>
-              
-              {/* Progress Bar */}
-              <div style={{ 
-                width: '100%', 
-                height: '10px', 
-                backgroundColor: '#F2F2F7', 
-                borderRadius: '100px',
-                overflow: 'hidden'
-              }}>
-                <div style={{ 
-                  width: `${company.averageScore}%`, 
-                  height: '100%', 
-                  backgroundColor: company.id === leader.id ? '#D97706' : '#C7C7CC',
-                  borderRadius: '100px'
-                }} />
-              </div>
-            </div>
-          ))}
+      {/* Top Section: The Crown */}
+      {leader ? (
+        <CompanyCrown company={leader} />
+      ) : (
+        <div className="card" style={{ padding: '32px', textAlign: 'center', color: '#8E8E93' }}>
+          <p style={{ fontWeight: 700 }}>עדיין אין נתונים. היו הראשונים לסיים מבחן!</p>
         </div>
-      </div>
-      
-      {/* Detailed Leaderboard Table Card */}
-      <div className="card" style={{ padding: '0', overflow: 'hidden' }}>
-        <div style={{ padding: '24px', textAlign: 'center', fontWeight: 900, fontSize: '1.25rem', color: '#1C1C1E' }}>
-          טבלת מובילים מפורטת
+      )}
+
+      {/* Progress Graph: All Companies Submits */}
+      <ProgressGraph companies={companies} />
+
+      {/* Leaderboard: Top 10 Users */}
+      <Leaderboard entries={leaderboard} />
+
+      {/* Motivational message */}
+      {companies.length > 0 && (
+        <div style={{
+          textAlign: 'center',
+          padding: '24px',
+          backgroundColor: '#E5F7FF',
+          borderRadius: '24px',
+          border: '2px solid #84D8FF',
+          color: '#1CB0F6',
+          fontWeight: 900,
+          fontSize: '1.25rem'
+        }}>
+          כל הכבוד! אתם בדרך לניצחון! 🚀
         </div>
-        <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'right' }}>
-          <thead style={{ backgroundColor: '#F9FAFB', fontSize: '0.8125rem', color: '#8E8E93', borderTop: '1px solid #F2F2F7' }}>
-            <tr>
-              <th style={{ padding: '16px 20px', textAlign: 'center' }}>ציון</th>
-              <th style={{ padding: '16px 20px' }}>מילויים</th>
-              <th style={{ padding: '16px 20px', textAlign: 'right' }}>פלוגה</th>
-            </tr>
-          </thead>
-          <tbody>
-            {sortedCompanies.map((company, index) => (
-              <tr key={company.id} style={{ borderTop: '1px solid #F2F2F7' }}>
-                 <td style={{ padding: '18px 20px', fontWeight: 900, color: company.id === leader.id ? '#D97706' : '#1C1C1E', textAlign: 'center' }}>
-                  {company.averageScore}
-                </td>
-                <td style={{ padding: '18px 20px', fontWeight: 600, color: '#3A3A3C' }}>{company.fillingsCount}</td>
-                <td style={{ padding: '18px 20px', fontWeight: 700, color: '#1C1C1E' }}>
-                  <span style={{ color: '#8E8E93', marginLeft: '8px' }}>. {index + 1}</span>
-                  {company.name}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      )}
     </div>
   );
 };

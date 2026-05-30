@@ -1,13 +1,13 @@
 import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { User as UserIcon, Mail, Users, Save } from 'lucide-react';
+import { User as UserIcon, Mail, Users, Save, LogOut } from 'lucide-react';
 import PageHeader from '../components/PageHeader';
 import { mockCompanies } from '../data/mockData';
 import { doc, updateDoc } from 'firebase/firestore';
 import { db } from '../firebase';
 
 const Profile: React.FC = () => {
-  const { user, profile, refreshProfile } = useAuth();
+  const { user, profile, refreshProfile, logout } = useAuth();
   const [selectedCompanyId, setSelectedCompanyId] = useState(profile?.companyId || '');
   const [isSaving, setIsSaving] = useState(false);
 
@@ -147,11 +147,39 @@ const Profile: React.FC = () => {
             alignItems: 'center',
             justifyContent: 'center',
             gap: '10px',
-            marginTop: '12px'
+            marginTop: '12px',
+            border: 'none',
+            cursor: (isSaving || !selectedCompanyId || selectedCompanyId === profile.companyId) ? 'not-allowed' : 'pointer'
           }}
         >
           <Save size={20} />
           {isSaving ? 'שומר...' : 'שמירת שינויים'}
+        </button>
+
+        <div style={{ height: '1px', backgroundColor: '#F2F2F7', margin: '4px 0' }} />
+
+        <button 
+          onClick={logout}
+          style={{
+            backgroundColor: 'transparent',
+            color: '#DC2626',
+            padding: '16px',
+            borderRadius: '16px',
+            fontWeight: 700,
+            fontSize: '1rem',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: '10px',
+            border: '2px solid #FEE2E2',
+            cursor: 'pointer',
+            transition: 'all 0.2s ease'
+          }}
+          onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#FFF5F5')}
+          onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
+        >
+          <LogOut size={20} />
+          <span>התנתקות מהמערכת</span>
         </button>
       </div>
     </div>

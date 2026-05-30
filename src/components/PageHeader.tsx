@@ -8,8 +8,16 @@ interface PageHeaderProps {
   children?: React.ReactNode;
 }
 
-const PageHeader: React.FC<PageHeaderProps> = ({ title, backTo = '/', children }) => {
+const PageHeader: React.FC<PageHeaderProps> = ({ title, backTo, children }) => {
   const navigate = useNavigate();
+
+  const handleBack = () => {
+    if (backTo) {
+      navigate(backTo);
+    } else {
+      navigate(-1);
+    }
+  };
 
   return (
     <div style={{ 
@@ -20,7 +28,7 @@ const PageHeader: React.FC<PageHeaderProps> = ({ title, backTo = '/', children }
       width: '100%'
     }}>
       <button 
-        onClick={() => navigate(backTo)} 
+        onClick={handleBack} 
         style={{ 
           display: 'flex', 
           alignItems: 'center', 

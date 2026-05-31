@@ -15,7 +15,7 @@ interface Props {
 const LimudiyotList: React.FC<Props> = ({ isAdminMode = false }) => {
   const navigate = useNavigate();
   const { isEditor } = useAuth();
-  const { isStoryCompleted, toggleStoryCompletion, loading: progressLoading } = useUserProgress();
+  const { isStoryCompleted, toggleStoryCompletion, completedTests, loading: progressLoading } = useUserProgress();
   const [limudiyot, setLimudiyot] = useState<Limudiyit[]>([]);
   const [tests, setTests] = useState<Record<string, any>>({});
   const [loading, setLoading] = useState(true);
@@ -275,43 +275,66 @@ const LimudiyotList: React.FC<Props> = ({ isAdminMode = false }) => {
               </button>
 
               {/* Test Section */}
-              {!isAdminMode && tests[item.id] && (
-                <button 
-                  className="btn-secondary"
-                  style={{ 
-                    marginTop: '4px',
-                    width: '100%', 
-                    padding: '18px', 
-                    fontSize: '1rem',
-                    borderRadius: '16px',
-                    backgroundColor: (tests[item.id].isPublished && (!tests[item.id].releaseDate || (tests[item.id].releaseDate?.toDate ? tests[item.id].releaseDate.toDate() : new Date(tests[item.id].releaseDate)) <= now)) ? '#EFF6FF' : '#F9FAFB',
-                    color: (tests[item.id].isPublished && (!tests[item.id].releaseDate || (tests[item.id].releaseDate?.toDate ? tests[item.id].releaseDate.toDate() : new Date(tests[item.id].releaseDate)) <= now)) ? '#1E40AF' : '#9CA3AF',
-                    border: '1px solid currentColor',
-                    cursor: (tests[item.id].isPublished && (!tests[item.id].releaseDate || (tests[item.id].releaseDate?.toDate ? tests[item.id].releaseDate.toDate() : new Date(tests[item.id].releaseDate)) <= now)) ? 'pointer' : 'not-allowed',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '8px',
-                    fontWeight: 700
-                  }}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    const releaseDate = tests[item.id].releaseDate?.toDate ? tests[item.id].releaseDate.toDate() : (tests[item.id].releaseDate ? new Date(tests[item.id].releaseDate) : null);
-                    const isPublished = tests[item.id].isPublished;
-                    if (isPublished && (!releaseDate || releaseDate <= now)) {
-                      navigate(`/test/${item.id}`);
-                    }
-                  }}
-                  disabled={!tests[item.id].isPublished || (tests[item.id].releaseDate && (tests[item.id].releaseDate?.toDate ? tests[item.id].releaseDate.toDate() : new Date(tests[item.id].releaseDate)) > now)}
-                >
-                  {tests[item.id].isPublished && (!tests[item.id].releaseDate || (tests[item.id].releaseDate?.toDate ? tests[item.id].releaseDate.toDate() : new Date(tests[item.id].releaseDate)) <= now) ? <ClipboardCheck size={20} /> : <Lock size={20} />}
-                  {!tests[item.id].isPublished 
-                    ? 'מבחן נעול (טרם פורסם)'
-                    : (tests[item.id].releaseDate && (tests[item.id].releaseDate?.toDate ? tests[item.id].releaseDate.toDate() : new Date(tests[item.id].releaseDate)) > now)
-                      ? `מבחן ייפתח ב-${(tests[item.id].releaseDate?.toDate ? tests[item.id].releaseDate.toDate() : new Date(tests[item.id].releaseDate)).toLocaleDateString('he-IL')}`
-                      : 'כניסה למבחן'}
-                </button>
-              )}
+              {!isAdminMode && tests[item.id] && (() => {
+                const isCompleted = completedTests.has(item.id);
+                const releaseDate = tests[item.id].releaseDate?.toDate ? tests[item.id].releaseDate.toDate() : (tests[item.id].releaseDate ? new Date(tests[item.id].releaseDate) : null);
+                const isPublished = tests[item.id].isPublished;
+                const isAvailable = isPublished && (!releaseDate || releaseDate <= now);
+
+                let bgColor = '#F9FAFB';
+                let textColor = '#9CA3AF';
+                let cursor = 'not-allowed';
+                let Icon = Lock;
+                let text = 'מבחן נעול (טרם פורסם)';
+
+                if (isCompleted) {
+                  bgColor = '#ECFDF5';
+                  textColor = '#059669';
+                  cursor = 'default';
+                  Icon = CheckCircle2;
+                  text = 'מבחן הושלם';
+                } else if (isAvailable) {
+                  bgColor = '#EFF6FF';
+                  textColor = '#1E40AF';
+                  cursor = 'pointer';
+                  Icon = ClipboardCheck;
+                  text = 'כניסה למבחן';
+                } else if (isPublished && releaseDate && releaseDate > now) {
+                  text = `מבחן ייפתח ב-${releaseDate.toLocaleDateString('he-IL')}`;
+                }
+
+                return (
+                  <button 
+                    className="btn-secondary"
+                    style={{ 
+                      marginTop: '4px',
+                      width: '100%', 
+                      padding: '18px', 
+                      fontSize: '1rem',
+                      borderRadius: '16px',
+                      backgroundColor: bgColor,
+                      color: textColor,
+                      border: '1px solid currentColor',
+                      cursor: cursor,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: '8px',
+                      fontWeight: 700
+                    }}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      if (isAvailable && !isCompleted) {
+                        navigate(`/test/${item.id}`);
+                      }
+                    }}
+                    disabled={!isAvailable || isCompleted}
+                  >
+                    <Icon size={20} />
+                    {text}
+                  </button>
+                );
+              })()}
 
               {isAdminMode && isEditor && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '8px' }}>

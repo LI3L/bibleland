@@ -1,15 +1,17 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Clock, CheckCircle2, AlertCircle, ChevronRight, ChevronLeft, Send } from 'lucide-react';
-import { doc, getDoc, addDoc, collection, serverTimestamp } from 'firebase/firestore';
+import { doc, getDoc, addDoc, setDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { db } from '../firebase';
 import { useAuth } from '../context/AuthContext';
+import { useUserProgressContext } from '../context/UserProgressContext';
 import type { Test, TestSubmission } from '../types';
 import PageHeader from '../components/PageHeader';
 
 const TestView: React.FC = () => {
   const { id: testId } = useParams<{ id: string }>();
   const { user, profile } = useAuth();
+  const { completedTests, testScores } = useUserProgressContext();
   const navigate = useNavigate();
 
   const [test, setTest] = useState<Test | null>(null);
@@ -23,6 +25,13 @@ const TestView: React.FC = () => {
 
   useEffect(() => {
     if (testId) {
+      if (completedTests.has(testId)) {
+        setIsCompleted(true);
+        setScore(testScores[testId] || 0);
+        setLoading(false);
+        return;
+      }
+
       const fetchTest = async () => {
         const docSnap = await getDoc(doc(db, 'tests', testId));
         if (docSnap.exists()) {
@@ -34,7 +43,7 @@ const TestView: React.FC = () => {
       };
       fetchTest();
     }
-  }, [testId]);
+  }, [testId, completedTests, testScores]);
 
   const handleSubmit = useCallback(async () => {
     if (!test || !user || isSubmitting || isCompleted) return;
@@ -71,6 +80,13 @@ const TestView: React.FC = () => {
 
     try {
       await addDoc(collection(db, 'testSubmissions'), submission);
+      
+      const progressRef = doc(db, 'userProgress', user.uid);
+      await setDoc(progressRef, {
+        testScores: { [test.id]: finalScore },
+        lastUpdated: serverTimestamp()
+      }, { merge: true });
+
       setScore(finalScore);
       setIsCompleted(true);
     } catch (error) {
@@ -79,7 +95,7 @@ const TestView: React.FC = () => {
     } finally {
       setIsSubmitting(false);
     }
-  }, [test, user, answers, timeLeft, isSubmitting, isCompleted]);
+  }, [test, user, answers, timeLeft, isSubmitting, isCompleted, profile]);
 
   useEffect(() => {
     if (!test || isCompleted) return;

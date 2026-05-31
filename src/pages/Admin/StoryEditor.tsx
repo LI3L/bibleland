@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
-import { Save, Plus, X, List, MapPin, AlignRight, HelpCircle, CheckCircle2, Trash2 } from 'lucide-react';
+import { Save, Plus, X, List, MapPin, AlignRight, CheckCircle2, Trash2 } from 'lucide-react';
 import PageHeader from '../../components/PageHeader';
 import { doc, getDoc, setDoc, collection, getDocs, deleteDoc } from 'firebase/firestore';
 import { db } from '../../firebase';

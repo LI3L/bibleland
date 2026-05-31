@@ -5,6 +5,8 @@ import { useAuth } from './AuthContext';
 
 interface UserProgressContextType {
   completedStories: Set<string>;
+  completedTests: Set<string>;
+  testScores: Record<string, number>;
   isStoryCompleted: (storyId: string) => boolean;
   toggleStoryCompletion: (storyId: string) => Promise<void>;
   loading: boolean;
@@ -15,11 +17,15 @@ const UserProgressContext = createContext<UserProgressContextType | undefined>(u
 export const UserProgressProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user } = useAuth();
   const [completedStories, setCompletedStories] = useState<Set<string>>(new Set());
+  const [completedTests, setCompletedTests] = useState<Set<string>>(new Set());
+  const [testScores, setTestScores] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     if (!user) {
       setCompletedStories(new Set());
+      setCompletedTests(new Set());
+      setTestScores({});
       setLoading(false);
       return;
     }
@@ -31,8 +37,13 @@ export const UserProgressProvider: React.FC<{ children: React.ReactNode }> = ({ 
       if (docSnap.exists()) {
         const data = docSnap.data();
         setCompletedStories(new Set(data.completedStories || []));
+        const scores = data.testScores || {};
+        setTestScores(scores);
+        setCompletedTests(new Set(Object.keys(scores)));
       } else {
         setCompletedStories(new Set());
+        setCompletedTests(new Set());
+        setTestScores({});
       }
       setLoading(false);
     }, (error) => {
@@ -104,7 +115,7 @@ export const UserProgressProvider: React.FC<{ children: React.ReactNode }> = ({ 
   }, [completedStories]);
 
   return (
-    <UserProgressContext.Provider value={{ completedStories, isStoryCompleted, toggleStoryCompletion, loading }}>
+    <UserProgressContext.Provider value={{ completedStories, completedTests, testScores, isStoryCompleted, toggleStoryCompletion, loading }}>
       {children}
     </UserProgressContext.Provider>
   );

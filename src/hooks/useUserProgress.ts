@@ -5,6 +5,8 @@ export const useUserProgress = () => {
   
   return {
     completedStoryIds: context.completedStories,
+    completedTests: context.completedTests,
+    testScores: context.testScores,
     isStoryCompleted: context.isStoryCompleted,
     toggleStoryCompletion: context.toggleStoryCompletion,
     loading: context.loading

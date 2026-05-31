@@ -44,7 +44,7 @@ const Login: React.FC = () => {
       <p style={{ fontSize: '1.125rem', color: '#8E8E93', marginBottom: '48px', maxWidth: '300px' }}>
         בית הספר לקצונה של צה״ל - בה״ד 1
         <br />
-        צוות יזמות גדוד אלון 4
+        פותח ע״י צוות היזמות של גדוד אלון
       </p>
 
       <button

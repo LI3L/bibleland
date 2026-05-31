@@ -53,7 +53,7 @@ const Header: React.FC = () => {
         }}
       >
         <h1 style={{ fontSize: '1.25rem', fontWeight: 900, margin: 0, color: '#1C1C1E', letterSpacing: '2px' }}>ארץ התנ״ך</h1>
-        <div style={{ fontSize: '0.75rem', color: '#8E8E93', fontWeight: 600 }}>גדוד אלון 4 • בה״ד 1</div>
+        <div style={{ fontSize: '0.75rem', color: '#8E8E93', fontWeight: 600 }}>בה״ד 1</div>
       </div>
       
       {/* Menu Icon on the Right */}

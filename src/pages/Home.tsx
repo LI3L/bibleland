@@ -15,7 +15,7 @@ const Home: React.FC = () => {
     { 
       id: 'explanation', 
       title: 'הסבר כללי', 
-      subtitle: 'על הפרויקט, שיטת הניקוד ופרסים', 
+      subtitle: 'על התחרות, הכללים ולוח הזמנים', 
       icon: <Info size={24} />, 
       color: '#D97706',
       bgColor: '#FFFBEB',
@@ -72,7 +72,7 @@ const Home: React.FC = () => {
           fontWeight: 700,
           marginBottom: '20px'
         }}>
-          גדוד אלון 4 • בה״ד 1
+          בה״ד 1
         </div>
         
         <h1 style={{ 
@@ -102,6 +102,10 @@ const Home: React.FC = () => {
           <span>🗺️</span>
           <span>⚔️</span>
           <span>🏹</span>
+        </div>
+
+        <div style={{ fontSize: '0.875rem', color: '#78350F', opacity: 0.8, marginTop: '24px', fontWeight: 600 }}>
+          פותח ע״י צוות היזמות של גדוד אלון
         </div>
       </div>
 
@@ -150,7 +154,7 @@ const Home: React.FC = () => {
 
       {/* Footer Branding */}
       <div style={{ textAlign: 'center', marginTop: '20px', opacity: 0.5, fontSize: '0.75rem' }}>
-        © 2026 צוות יזמות גדוד אלון — בה״ד 1
+        © 2026 פותח ע״י צוות היזמות של גדוד אלון • בה״ד 1
       </div>
     </div>
   );

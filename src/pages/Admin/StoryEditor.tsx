@@ -24,7 +24,8 @@ const StoryEditor: React.FC = () => {
   const [text, setText] = useState('');
   const [summary, setSummary] = useState('');
   const [background, setBackground] = useState('');
-  const [extensions, setExtensions] = useState('');
+  const [timeline, setTimeline] = useState('');
+  const [interpretation, setInterpretation] = useState('');
   const [limudiyaId, setLimudiyaId] = useState(defaultLimudiyaId);
   const [order, setOrder] = useState(0);
   const [glossary, setGlossary] = useState<GlossaryItem[]>([]);
@@ -52,7 +53,8 @@ const StoryEditor: React.FC = () => {
           setText(data.text || '');
           setSummary(data.summary || '');
           setBackground(data.background || '');
-          setExtensions(data.extensions || '');
+          setTimeline(data.timeline || '');
+          setInterpretation(data.interpretation || data.extensions || '');
           setLimudiyaId(data.limudiyaId || '');
           setInitialLimudiyaId(data.limudiyaId || '');
           setOrder(data.order || 0);
@@ -91,7 +93,8 @@ const StoryEditor: React.FC = () => {
         text,
         summary,
         background,
-        extensions,
+        timeline,
+        interpretation,
         limudiyaId,
         order: Number(order),
         glossary,
@@ -168,7 +171,7 @@ const StoryEditor: React.FC = () => {
               <input type="text" value={title} onChange={(e) => setTitle(e.target.value)} style={inputStyle} />
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-              <label style={{ fontSize: '0.8rem', fontWeight: 800 }}>מקור (רפרנס)</label>
+              <label style={{ fontSize: '0.8rem', fontWeight: 800 }}>כותרת משנית</label>
               <input type="text" value={reference} onChange={(e) => setReference(e.target.value)} style={inputStyle} />
             </div>
           </div>
@@ -186,11 +189,11 @@ const StoryEditor: React.FC = () => {
         <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
           <h3 style={{ borderBottom: '1px solid #EEE', paddingBottom: '8px' }}>תוכן הסיפור</h3>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-            <label style={{ fontSize: '0.8rem', fontWeight: 800 }}>טקסט המקרא (כולל ניקוד)</label>
+            <label style={{ fontSize: '0.8rem', fontWeight: 800 }}>הפסוקים</label>
             <textarea value={text} onChange={(e) => setText(e.target.value)} style={{ ...inputStyle, minHeight: '150px' }} />
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-            <label style={{ fontSize: '0.8rem', fontWeight: 800 }}>פירוש תמציתי / סיכום</label>
+            <label style={{ fontSize: '0.8rem', fontWeight: 800 }}>פירוט קצר</label>
             <textarea value={summary} onChange={(e) => setSummary(e.target.value)} style={{ ...inputStyle, minHeight: '80px' }} />
           </div>
         </section>
@@ -203,8 +206,12 @@ const StoryEditor: React.FC = () => {
             <textarea value={background} onChange={(e) => setBackground(e.target.value)} style={{ ...inputStyle, minHeight: '80px' }} />
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-            <label style={{ fontSize: '0.8rem', fontWeight: 800 }}>הרחבות</label>
-            <textarea value={extensions} onChange={(e) => setExtensions(e.target.value)} style={{ ...inputStyle, minHeight: '80px' }} />
+            <label style={{ fontSize: '0.8rem', fontWeight: 800 }}>ציר הזמן</label>
+            <textarea value={timeline} onChange={(e) => setTimeline(e.target.value)} style={{ ...inputStyle, minHeight: '80px' }} />
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+            <label style={{ fontSize: '0.8rem', fontWeight: 800 }}>פרשנות</label>
+            <textarea value={interpretation} onChange={(e) => setInterpretation(e.target.value)} style={{ ...inputStyle, minHeight: '80px' }} />
           </div>
         </section>
 

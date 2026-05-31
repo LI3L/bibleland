@@ -7,7 +7,7 @@ import {
   Headphones,
   Info,
   X,
-  PlusCircle
+  Calendar
 } from 'lucide-react';
 import PageHeader from '../components/PageHeader';
 import { useActivity } from '../hooks/useActivity';
@@ -15,7 +15,7 @@ import { doc, onSnapshot } from 'firebase/firestore';
 import { db } from '../firebase';
 import { createNikkudInsensitiveRegex, stripNikkud } from '../utils/hebrew';
 
-type TabType = 'text' | 'background' | 'glossary' | 'interpretation' | 'extensions' | 'map';
+type TabType = 'text' | 'background' | 'glossary' | 'interpretation' | 'timeline' | 'map';
 
 interface GlossaryItem {
   word: string;
@@ -29,7 +29,8 @@ interface Story {
   text: string;
   summary: string;
   background: string;
-  extensions: string;
+  timeline: string;
+  interpretation: string;
   glossary: GlossaryItem[];
   mapLocation: {
     lat: number;
@@ -103,9 +104,9 @@ const StoryView: React.FC = () => {
 
   const tabs: { id: TabType; label: string; icon: React.ReactNode; color: string; bgColor: string }[] = [
     { id: 'background', label: 'רקע כללי', icon: <Info size={18} />, color: '#2563EB', bgColor: '#EFF6FF' },
+    { id: 'timeline', label: 'ציר הזמן', icon: <Calendar size={18} />, color: '#DC2626', bgColor: '#FEF2F2' },
+    { id: 'interpretation', label: 'פרשנות', icon: <MessageSquare size={18} />, color: '#059669', bgColor: '#F0FDF4' },
     { id: 'glossary', label: 'ביאור מילים', icon: <HelpCircle size={18} />, color: '#D97706', bgColor: '#FFFBEB' },
-    { id: 'interpretation', label: 'פירוש תמציתי', icon: <MessageSquare size={18} />, color: '#059669', bgColor: '#F0FDF4' },
-    { id: 'extensions', label: 'הרחבות', icon: <PlusCircle size={18} />, color: '#DC2626', bgColor: '#FEF2F2' },
     { id: 'map', label: 'מקום במפה', icon: <MapIcon size={18} />, color: '#7C3AED', bgColor: '#F5F3FF' },
   ];
 
@@ -200,8 +201,8 @@ const StoryView: React.FC = () => {
               ))}
             </div>
           )}
-          {activeTab === 'interpretation' && story.summary}
-          {activeTab === 'extensions' && story.extensions}
+          {activeTab === 'interpretation' && story.interpretation}
+          {activeTab === 'timeline' && story.timeline}
           {activeTab === 'map' && (
             <div>
               <p>מיקום: {story.mapLocation?.name}</p>

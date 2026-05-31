@@ -94,16 +94,23 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
       setLoading(true);
-      if (currentUser) {
-        setUser(currentUser);
-        await syncProfile(currentUser);
-      } else {
-        setUser(null);
-        setProfile(null);
-        setIsAdmin(false);
-        setIsEditor(false);
+      try {
+        if (currentUser) {
+          setUser(currentUser);
+          await syncProfile(currentUser);
+        } else {
+          setUser(null);
+          setProfile(null);
+          setIsAdmin(false);
+          setIsEditor(false);
+        }
+      } catch (error) {
+        console.error("Auth state change error:", error);
+        // Still set user so the app isn't stuck, even if profile sync failed
+        if (currentUser) setUser(currentUser);
+      } finally {
+        setLoading(false);
       }
-      setLoading(false);
     });
 
     return () => unsubscribe();

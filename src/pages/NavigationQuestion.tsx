@@ -2,12 +2,10 @@ import React, { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { CheckCircle2, XCircle } from 'lucide-react';
 import PageHeader from '../components/PageHeader';
-import { useActivity } from '../hooks/useActivity';
 
 const NavigationQuestion: React.FC = () => {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
-  const { logActivity } = useActivity();
   const [selectedAnswer, setSelectedAnswer] = useState<number | null>(null);
   const [isCorrect, setIsCorrect] = useState<boolean | null>(null);
 
@@ -30,7 +28,6 @@ const NavigationQuestion: React.FC = () => {
     setIsCorrect(correct);
     
     if (correct) {
-      logActivity('NAV_STATION_COMPLETE', { stationId: id, stationName: question.title });
       setTimeout(() => {
         navigate('/navigation');
       }, 1500);

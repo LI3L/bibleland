@@ -275,7 +275,7 @@ const LimudiyotList: React.FC<Props> = ({ isAdminMode = false }) => {
               </button>
 
               {/* Test Section */}
-              {!isAdminMode && tests[item.id] && tests[item.id].isPublished && (
+              {!isAdminMode && tests[item.id] && (
                 <button 
                   className="btn-secondary"
                   style={{ 
@@ -284,10 +284,10 @@ const LimudiyotList: React.FC<Props> = ({ isAdminMode = false }) => {
                     padding: '18px', 
                     fontSize: '1rem',
                     borderRadius: '16px',
-                    backgroundColor: (!tests[item.id].releaseDate || (tests[item.id].releaseDate?.toDate ? tests[item.id].releaseDate.toDate() : new Date(tests[item.id].releaseDate)) <= now) ? '#EFF6FF' : '#F9FAFB',
-                    color: (!tests[item.id].releaseDate || (tests[item.id].releaseDate?.toDate ? tests[item.id].releaseDate.toDate() : new Date(tests[item.id].releaseDate)) <= now) ? '#1E40AF' : '#9CA3AF',
+                    backgroundColor: (tests[item.id].isPublished && (!tests[item.id].releaseDate || (tests[item.id].releaseDate?.toDate ? tests[item.id].releaseDate.toDate() : new Date(tests[item.id].releaseDate)) <= now)) ? '#EFF6FF' : '#F9FAFB',
+                    color: (tests[item.id].isPublished && (!tests[item.id].releaseDate || (tests[item.id].releaseDate?.toDate ? tests[item.id].releaseDate.toDate() : new Date(tests[item.id].releaseDate)) <= now)) ? '#1E40AF' : '#9CA3AF',
                     border: '1px solid currentColor',
-                    cursor: (!tests[item.id].releaseDate || (tests[item.id].releaseDate?.toDate ? tests[item.id].releaseDate.toDate() : new Date(tests[item.id].releaseDate)) <= now) ? 'pointer' : 'not-allowed',
+                    cursor: (tests[item.id].isPublished && (!tests[item.id].releaseDate || (tests[item.id].releaseDate?.toDate ? tests[item.id].releaseDate.toDate() : new Date(tests[item.id].releaseDate)) <= now)) ? 'pointer' : 'not-allowed',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -297,45 +297,78 @@ const LimudiyotList: React.FC<Props> = ({ isAdminMode = false }) => {
                   onClick={(e) => {
                     e.stopPropagation();
                     const releaseDate = tests[item.id].releaseDate?.toDate ? tests[item.id].releaseDate.toDate() : (tests[item.id].releaseDate ? new Date(tests[item.id].releaseDate) : null);
-                    if (!releaseDate || releaseDate <= now) {
+                    const isPublished = tests[item.id].isPublished;
+                    if (isPublished && (!releaseDate || releaseDate <= now)) {
                       navigate(`/test/${item.id}`);
                     }
                   }}
-                  disabled={tests[item.id].releaseDate && (tests[item.id].releaseDate?.toDate ? tests[item.id].releaseDate.toDate() : new Date(tests[item.id].releaseDate)) > now}
+                  disabled={!tests[item.id].isPublished || (tests[item.id].releaseDate && (tests[item.id].releaseDate?.toDate ? tests[item.id].releaseDate.toDate() : new Date(tests[item.id].releaseDate)) > now)}
                 >
-                  <ClipboardCheck size={20} />
-                  {tests[item.id].releaseDate && (tests[item.id].releaseDate?.toDate ? tests[item.id].releaseDate.toDate() : new Date(tests[item.id].releaseDate)) > now 
-                    ? `מבחן זמין ב-${(tests[item.id].releaseDate?.toDate ? tests[item.id].releaseDate.toDate() : new Date(tests[item.id].releaseDate)).toLocaleDateString('he-IL')}`
-                    : 'כניסה למבחן'}
+                  {tests[item.id].isPublished && (!tests[item.id].releaseDate || (tests[item.id].releaseDate?.toDate ? tests[item.id].releaseDate.toDate() : new Date(tests[item.id].releaseDate)) <= now) ? <ClipboardCheck size={20} /> : <Lock size={20} />}
+                  {!tests[item.id].isPublished 
+                    ? 'מבחן נעול (טרם פורסם)'
+                    : (tests[item.id].releaseDate && (tests[item.id].releaseDate?.toDate ? tests[item.id].releaseDate.toDate() : new Date(tests[item.id].releaseDate)) > now)
+                      ? `מבחן ייפתח ב-${(tests[item.id].releaseDate?.toDate ? tests[item.id].releaseDate.toDate() : new Date(tests[item.id].releaseDate)).toLocaleDateString('he-IL')}`
+                      : 'כניסה למבחן'}
                 </button>
               )}
 
               {isAdminMode && isEditor && (
-                <button 
-                  className="card"
-                  style={{ 
-                    marginTop: '8px',
-                    width: '100%', 
-                    padding: '12px', 
-                    borderRadius: '16px',
-                    border: '2px dashed #D1D1D6',
-                    backgroundColor: 'transparent',
-                    color: '#8E8E93',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '8px',
-                    fontWeight: 700,
-                    cursor: 'pointer'
-                  }}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    navigate(`/admin/edit-story/new?limudiyaId=${item.id}`);
-                  }}
-                >
-                  <Plus size={18} />
-                  הוסף סיפור חדש
-                </button>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '8px' }}>
+                  <button 
+                    className="card"
+                    style={{ 
+                      width: '100%', 
+                      padding: '12px', 
+                      borderRadius: '16px',
+                      border: '2px dashed #D1D1D6',
+                      backgroundColor: 'transparent',
+                      color: '#8E8E93',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: '8px',
+                      fontWeight: 700,
+                      cursor: 'pointer'
+                    }}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      navigate(`/admin/edit-story/new?limudiyaId=${item.id}`);
+                    }}
+                  >
+                    <Plus size={18} />
+                    הוסף סיפור חדש
+                  </button>
+
+                  <button
+                    style={{
+                      width: '100%',
+                      padding: '14px',
+                      borderRadius: '16px',
+                      border: `2px solid ${tests[item.id]?.isPublished ? '#10B981' : '#E67E22'}`,
+                      backgroundColor: tests[item.id]?.isPublished ? '#ECFDF5' : '#FFF7ED',
+                      color: tests[item.id]?.isPublished ? '#065F46' : '#92400E',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: '8px',
+                      fontWeight: 700,
+                      fontSize: '0.95rem',
+                      cursor: 'pointer'
+                    }}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      navigate(`/admin/edit-test/${item.id}`);
+                    }}
+                  >
+                    <ClipboardCheck size={18} />
+                    {tests[item.id]
+                      ? tests[item.id].isPublished
+                        ? `ניהול מבחן (מפורסם — ${tests[item.id].questions?.length ?? 0} שאלות)`
+                        : 'ניהול מבחן (טיוטה)'
+                      : 'צור מבחן ללימודית'}
+                  </button>
+                </div>
               )}
             </div>
           )}

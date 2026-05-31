@@ -1,4 +1,5 @@
-import { addDoc, collection, doc, serverTimestamp, updateDoc, arrayUnion } from 'firebase/firestore';
+import { useCallback } from 'react';
+import { doc, serverTimestamp, updateDoc, arrayUnion } from 'firebase/firestore';
 import { db } from '../firebase';
 import { useAuth } from '../context/AuthContext';
 
@@ -13,21 +14,11 @@ export type ActivityType =
 export const useActivity = () => {
   const { user } = useAuth();
 
-  const logActivity = async (type: ActivityType, metadata: any = {}) => {
+  const logActivity = useCallback(async (type: ActivityType, metadata: any = {}) => {
     if (!user) return;
 
     try {
-      // 1. Log to generic activity collection
-      await addDoc(collection(db, 'activities'), {
-        userId: user.uid,
-        userName: user.displayName,
-        userEmail: user.email,
-        type,
-        metadata,
-        timestamp: serverTimestamp(),
-      });
-
-      // 2. Update user summary progress
+      // Update user summary progress
       const progressRef = doc(db, 'userProgress', user.uid);
       
       if (type === 'CONTENT_READ' && metadata.storyId) {
@@ -47,9 +38,9 @@ export const useActivity = () => {
         });
       }
     } catch (error) {
-      console.error("Error logging activity:", error);
+      console.error("Error updating progress:", error);
     }
-  };
+  }, [user]);
 
   return { logActivity };
 };

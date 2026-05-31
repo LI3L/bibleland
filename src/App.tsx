@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import Header from './components/Header';
 import Home from './pages/Home';
@@ -16,10 +16,9 @@ import CompanySelect from './pages/CompanySelect';
 import Profile from './pages/Profile';
 import AdminDashboard from './pages/admin/AdminDashboard';
 import UserManagement from './pages/admin/UserManagement';
-import UserActivity from './pages/admin/UserActivity';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { UserProgressProvider } from './context/UserProgressContext';
-import { useActivity } from './hooks/useActivity';
+
 import TestEditor from './pages/admin/TestEditor';
 import TestView from './pages/TestView';
 
@@ -81,26 +80,11 @@ const EditorRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   );
 };
 
-const PageTracker: React.FC = () => {
-  const location = useLocation();
-  const { logActivity } = useActivity();
-  const { user } = useAuth();
-
-  useEffect(() => {
-    if (user && location.pathname !== '/login') {
-      logActivity('PAGE_VIEW', { path: location.pathname });
-    }
-  }, [location.pathname, user, logActivity]);
-
-  return null;
-};
-
 const App: React.FC = () => {
   return (
     <AuthProvider>
       <UserProgressProvider>
         <Router>
-          <PageTracker />
           <Routes>
             {/* ... routes ... */}
             <Route path="/login" element={<Login />} />
@@ -180,11 +164,6 @@ const App: React.FC = () => {
                 <EditorRoute>
                   <LimudiyotList isAdminMode={true} />
                 </EditorRoute>
-              } />
-              <Route path="user/:userId" element={
-                <AdminRoute>
-                  <UserActivity />
-                </AdminRoute>
               } />
               <Route path="companies" element={
                 <EditorRoute>

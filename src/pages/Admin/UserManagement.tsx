@@ -1,8 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { collection, query, orderBy, onSnapshot, doc, updateDoc } from 'firebase/firestore';
 import { db } from '../../firebase';
-import { Search, User as UserIcon, Clock, ChevronDown, ChevronUp, Check, ChevronLeft } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { Search, User as UserIcon, Clock, ChevronDown, ChevronUp, Check } from 'lucide-react';
 import PageHeader from '../../components/PageHeader';
 
 interface UserProfile {
@@ -20,7 +19,6 @@ const UserManagement: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [loading, setLoading] = useState(true);
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
-  const navigate = useNavigate();
 
   useEffect(() => {
     const q = query(collection(db, 'users'), orderBy('lastLogin', 'desc'));
@@ -91,14 +89,11 @@ const UserManagement: React.FC = () => {
             <div 
               key={user.uid}
               className="card"
-              onClick={() => navigate(`/admin/user/${user.uid}`)}
               style={{
                 display: 'flex',
                 flexDirection: 'column',
                 gap: '16px',
                 padding: '16px',
-                cursor: 'pointer',
-                transition: 'box-shadow 0.2s ease',
                 boxSizing: 'border-box',
                 width: '100%',
                 position: 'relative'
@@ -148,10 +143,6 @@ const UserManagement: React.FC = () => {
                     <span>•</span>
                     <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{user.email}</span>
                   </div>
-                </div>
-
-                <div style={{ color: '#D1D1D6', flexShrink: 0 }}>
-                  <ChevronLeft size={20} />
                 </div>
               </div>
 

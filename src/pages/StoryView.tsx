@@ -6,7 +6,8 @@ import {
   Map as MapIcon, 
   Headphones,
   Info,
-  X
+  X,
+  PlusCircle
 } from 'lucide-react';
 import PageHeader from '../components/PageHeader';
 import { useActivity } from '../hooks/useActivity';

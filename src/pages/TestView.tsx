@@ -9,7 +9,7 @@ import PageHeader from '../components/PageHeader';
 
 const TestView: React.FC = () => {
   const { id: testId } = useParams<{ id: string }>();
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
   const navigate = useNavigate();
 
   const [test, setTest] = useState<Test | null>(null);
@@ -59,6 +59,8 @@ const TestView: React.FC = () => {
       userId: user.uid,
       userEmail: user.email || '',
       userName: user.displayName || '',
+      companyId: profile?.companyId || '',
+      companyName: profile?.companyName || '',
       testId: test.id,
       limudiyaId: test.limudiyaId,
       score: finalScore,

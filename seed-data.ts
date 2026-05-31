@@ -1,6 +1,18 @@
-import { db } from './src/firebase';
-import { collection, addDoc, doc, setDoc } from 'firebase/firestore';
+import { initializeApp } from 'firebase/app';
+import { getFirestore, doc, setDoc } from 'firebase/firestore';
 import { mockCompanies, mockLimudiyot } from './src/data/mockData';
+
+const firebaseConfig = {
+  projectId: "eretz-hatanach-prod-12345",
+  appId: "1:665204750647:web:61a913860d91bdb8e282b2",
+  storageBucket: "eretz-hatanach-prod-12345.firebasestorage.app",
+  apiKey: "AIzaSyAyFn2hvWjVTE9xFl5PXszX2QznxE_7_Bk",
+  authDomain: "eretz-hatanach-prod-12345.firebaseapp.com",
+  messagingSenderId: "665204750647"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
 
 async function seed() {
   console.log('Starting seed...');
@@ -26,7 +38,7 @@ async function seed() {
       title: limudiya.title,
       description: limudiya.description,
       isLocked: limudiya.isLocked,
-      order: 0 // Default order
+      order: 0
     });
 
     for (const story of limudiya.stories) {

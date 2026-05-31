@@ -1,4 +1,4 @@
-import { collection, getDocs, query, where, orderBy, doc, setDoc } from 'firebase/firestore';
+import { collection, getDocs, query, where, doc, setDoc } from 'firebase/firestore';
 import { db } from '../firebase';
 
 /**
@@ -11,8 +11,7 @@ export const syncLimudiyaStories = async (limudiyaId: string) => {
   try {
     const q = query(
       collection(db, 'stories'), 
-      where('limudiyaId', '==', limudiyaId), 
-      orderBy('order', 'asc')
+      where('limudiyaId', '==', limudiyaId)
     );
     
     const snapshot = await getDocs(q);
@@ -21,7 +20,7 @@ export const syncLimudiyaStories = async (limudiyaId: string) => {
       title: doc.data().title || '',
       reference: doc.data().reference || '',
       order: doc.data().order || 0
-    }));
+    })).sort((a, b) => a.order - b.order);
 
     await setDoc(doc(db, 'limudiyot', limudiyaId), {
       stories: storiesArray

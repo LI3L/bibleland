@@ -11,11 +11,6 @@ interface GlossaryItem {
   meaning: string;
 }
 
-interface Question {
-  text: string;
-  options: string[];
-  correctAnswer: number;
-}
 
 const StoryEditor: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -33,7 +28,6 @@ const StoryEditor: React.FC = () => {
   const [limudiyaId, setLimudiyaId] = useState(defaultLimudiyaId);
   const [order, setOrder] = useState(0);
   const [glossary, setGlossary] = useState<GlossaryItem[]>([]);
-  const [questions, setQuestions] = useState<Question[]>([]);
   const [mapLocation, setMapLocation] = useState({ lat: 31.5, lng: 35.0, name: '' });
   
   const [limudiyot, setLimudiyot] = useState<{id: string, title: string}[]>([]);
@@ -63,7 +57,6 @@ const StoryEditor: React.FC = () => {
           setInitialLimudiyaId(data.limudiyaId || '');
           setOrder(data.order || 0);
           setGlossary(data.glossary || []);
-          setQuestions(data.questions || []);
           setMapLocation(data.mapLocation || { lat: 31.5, lng: 35.0, name: '' });
         }
       }
@@ -102,7 +95,6 @@ const StoryEditor: React.FC = () => {
         limudiyaId,
         order: Number(order),
         glossary,
-        questions,
         mapLocation
       };
 
@@ -155,27 +147,6 @@ const StoryEditor: React.FC = () => {
 
   const removeGlossary = (index: number) => {
     setGlossary(glossary.filter((_, i) => i !== index));
-  };
-
-  const handleAddQuestion = () => {
-    setQuestions([...questions, { text: '', options: ['', '', '', ''], correctAnswer: 0 }]);
-  };
-
-  const updateQuestion = (index: number, field: string, value: any) => {
-    const newQuestions = [...questions];
-    if (field === 'text') newQuestions[index].text = value;
-    else if (field === 'correctAnswer') newQuestions[index].correctAnswer = Number(value);
-    setQuestions(newQuestions);
-  };
-
-  const updateOption = (qIndex: number, oIndex: number, value: string) => {
-    const newQuestions = [...questions];
-    newQuestions[qIndex].options[oIndex] = value;
-    setQuestions(newQuestions);
-  };
-
-  const removeQuestion = (index: number) => {
-    setQuestions(questions.filter((_, i) => i !== index));
   };
 
   if (loading) return <div className="page-container"><PageHeader title="טוען..." /></div>;
@@ -269,48 +240,6 @@ const StoryEditor: React.FC = () => {
           ))}
         </section>
 
-        {/* Questions */}
-        <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #EEE', paddingBottom: '8px' }}>
-            <h3 style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <HelpCircle size={18} /> שאלות (חידון)
-            </h3>
-            <button onClick={handleAddQuestion} style={{ color: 'var(--primary)', background: 'none', border: 'none', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '4px' }}>
-              <Plus size={16} /> הוסף שאלה
-            </button>
-          </div>
-          {questions.map((q, qIndex) => (
-            <div key={qIndex} style={{ display: 'flex', flexDirection: 'column', gap: '12px', padding: '16px', backgroundColor: '#F9FAFB', borderRadius: '12px', border: '1px solid #E5E7EB' }}>
-              <div style={{ display: 'flex', gap: '8px' }}>
-                <input 
-                  placeholder="השאלה..." 
-                  value={q.text} 
-                  onChange={(e) => updateQuestion(qIndex, 'text', e.target.value)} 
-                  style={{ ...inputStyle, flex: 1 }} 
-                />
-                <button onClick={() => removeQuestion(qIndex)} style={{ color: '#DC2626', background: 'none', border: 'none' }}><X size={20} /></button>
-              </div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
-                {q.options.map((opt, oIndex) => (
-                  <div key={oIndex} style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <input 
-                      type="radio" 
-                      name={`correct-${qIndex}`} 
-                      checked={q.correctAnswer === oIndex} 
-                      onChange={() => updateQuestion(qIndex, 'correctAnswer', oIndex)} 
-                    />
-                    <input 
-                      placeholder={`אופציה ${oIndex + 1}`} 
-                      value={opt} 
-                      onChange={(e) => updateOption(qIndex, oIndex, e.target.value)} 
-                      style={inputStyle} 
-                    />
-                  </div>
-                ))}
-              </div>
-            </div>
-          ))}
-        </section>
 
         {/* Location */}
         <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>

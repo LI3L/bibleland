@@ -358,7 +358,7 @@ const LimudiyotList: React.FC<Props> = ({ isAdminMode = false }) => {
                     }}
                     onClick={(e) => {
                       e.stopPropagation();
-                      navigate(`/admin/edit-test/${item.id}`);
+                      navigate(`/admin/edit-limudiya/${item.id}`);
                     }}
                   >
                     <ClipboardCheck size={18} />

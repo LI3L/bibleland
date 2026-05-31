@@ -16,6 +16,7 @@ import CompanySelect from './pages/CompanySelect';
 import Profile from './pages/Profile';
 import AdminDashboard from './pages/admin/AdminDashboard';
 import UserManagement from './pages/admin/UserManagement';
+import ExportGrades from './pages/admin/ExportGrades';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { UserProgressProvider } from './context/UserProgressContext';
 
@@ -184,6 +185,11 @@ const App: React.FC = () => {
                 <EditorRoute>
                   <TestEditor />
                 </EditorRoute>
+              } />
+              <Route path="export-grades" element={
+                <AdminRoute>
+                  <ExportGrades />
+                </AdminRoute>
               } />
             </Route>
           </Routes>

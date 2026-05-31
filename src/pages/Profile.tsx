@@ -1,22 +1,46 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { User as UserIcon, Mail, Users, Save, LogOut } from 'lucide-react';
 import PageHeader from '../components/PageHeader';
-import { mockCompanies } from '../data/mockData';
-import { doc, updateDoc } from 'firebase/firestore';
+import { collection, query, orderBy, getDocs, doc, updateDoc } from 'firebase/firestore';
 import { db } from '../firebase';
+import type { Company } from '../types';
 
 const Profile: React.FC = () => {
   const { user, profile, refreshProfile, logout } = useAuth();
   const [selectedCompanyId, setSelectedCompanyId] = useState(profile?.companyId || '');
+  const [companies, setCompanies] = useState<Company[]>([]);
   const [isSaving, setIsSaving] = useState(false);
+
+  useEffect(() => {
+    const fetchCompanies = async () => {
+      try {
+        const q = query(collection(db, 'companies'), orderBy('name', 'asc'));
+        const querySnapshot = await getDocs(q);
+        const companiesData = querySnapshot.docs.map(doc => ({
+          id: doc.id,
+          ...doc.data()
+        } as Company));
+        setCompanies(companiesData);
+      } catch (error) {
+        console.error("Failed to fetch companies:", error);
+      }
+    };
+    fetchCompanies();
+  }, []);
+
+  useEffect(() => {
+    if (profile?.companyId) {
+      setSelectedCompanyId(profile.companyId);
+    }
+  }, [profile?.companyId]);
 
   const handleSave = async () => {
     if (!user || !selectedCompanyId) return;
     
     setIsSaving(true);
     try {
-      const companyName = mockCompanies.find(c => c.id === selectedCompanyId)?.name || '';
+      const companyName = companies.find(c => c.id === selectedCompanyId)?.name || '';
       const userRef = doc(db, 'users', user.uid);
       await updateDoc(userRef, {
         companyId: selectedCompanyId,
@@ -126,7 +150,7 @@ const Profile: React.FC = () => {
               }}
             >
               <option value="" disabled>בחר פלוגה</option>
-              {mockCompanies.map(c => (
+              {companies.map(c => (
                 <option key={c.id} value={c.id}>{c.name}</option>
               ))}
             </select>

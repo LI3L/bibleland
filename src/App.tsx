@@ -32,16 +32,13 @@ import { UserProgressProvider } from './context/UserProgressContext';
 
 import TestEditor from './pages/admin/TestEditor';
 import TestView from './pages/TestView';
+import LoadingScreen from './components/LoadingScreen';
 
 const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user, profile, loading } = useAuth();
   const location = useLocation();
   
-  if (loading) return (
-    <div style={{ height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: '#FEF9F3' }}>
-      <div style={{ fontWeight: 800, color: '#E67E22' }}>טוען...</div>
-    </div>
-  );
+  if (loading) return <LoadingScreen />;
   
   if (!user) return <Navigate to="/login" />;
   
@@ -62,7 +59,7 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) =
 const AdminRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user, loading, isAdmin } = useAuth();
   
-  if (loading) return <div>טוען...</div>;
+  if (loading) return <LoadingScreen />;
   if (!user || !isAdmin) return <Navigate to="/" />;
   
   return (
@@ -78,7 +75,7 @@ const AdminRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
 const EditorRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user, isEditor, loading } = useAuth();
   
-  if (loading) return <div>טוען...</div>;
+  if (loading) return <LoadingScreen />;
   if (!user || !isEditor) return <Navigate to="/" />;
   
   return (

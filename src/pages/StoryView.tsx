@@ -135,7 +135,7 @@ const StoryView: React.FC = () => {
       const regex = createNikkudInsensitiveRegex(word);
       const strippedWord = stripNikkud(word);
       
-      parts.forEach((part, partIdx) => {
+      parts.forEach((part) => {
         if (typeof part !== 'string') {
           newParts.push(part);
           return;
@@ -143,7 +143,7 @@ const StoryView: React.FC = () => {
 
         const split = part.split(regex);
         
-        split.forEach((subPart, i) => {
+        split.forEach((subPart) => {
           // Check if subPart matches the glossary word (ignoring nikkud)
           if (stripNikkud(subPart) === strippedWord && subPart !== '') {
             newParts.push(

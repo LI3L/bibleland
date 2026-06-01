@@ -40,12 +40,15 @@ export const useStatistics = (): StatisticsData => {
 
         companiesSnap.forEach(doc => {
           const data = doc.data();
-          if (!data.isDeleted && data.battalionId && battalionsMap[data.battalionId]) {
-            const fullName = `גדוד ${battalionsMap[data.battalionId]} פלוגה ${data.name}`;
+          if (!data.isDeleted) {
+            const battalionName = data.battalionId && battalionsMap[data.battalionId]
+              ? `גדוד ${battalionsMap[data.battalionId]}`
+              : '';
+            const fullName = battalionName ? `${battalionName} פלוגה ${data.name}` : `פלוגה ${data.name}`;
             companiesMap[doc.id] = fullName;
             companyStatsMap[doc.id] = {
               id: doc.id,
-              battalionId: data.battalionId,
+              battalionId: data.battalionId || '',
               name: fullName,
               averageScore: 0,
               completionRate: data.completionRate || 0,
@@ -74,6 +77,7 @@ export const useStatistics = (): StatisticsData => {
           score: number;
           timeTaken: number;
           companyId: string;
+          companyName: string;
         }> = {};
 
         // Aggregate company stats
@@ -106,6 +110,7 @@ export const useStatistics = (): StatisticsData => {
               score,
               timeTaken,
               companyId: companyId || '',
+              companyName: data.companyName || '',
             };
           }
         });
@@ -134,7 +139,7 @@ export const useStatistics = (): StatisticsData => {
             score: u.score,
             time: formatTime(u.timeTaken),
             companyId: u.companyId,
-            companyName: companiesMap[u.companyId] || '',
+            companyName: companiesMap[u.companyId] || u.companyName || '',
           }));
 
         setCompanies(finalCompanies);

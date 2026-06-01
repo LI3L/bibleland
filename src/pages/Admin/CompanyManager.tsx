@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { collection, query, orderBy, onSnapshot, doc, updateDoc, addDoc, getDocs } from 'firebase/firestore';
+import { collection, query, orderBy, onSnapshot, doc, updateDoc, addDoc } from 'firebase/firestore';
 import { db } from '../../firebase';
-import { Plus, Trash2, Edit2, Check, X, Shield, Users, AlertTriangle } from 'lucide-react';
+import { Plus, Trash2, Edit2, Check, X, Shield, Users } from 'lucide-react';
 import PageHeader from '../../components/PageHeader';
 import type { Battalion, Company } from '../../types';
 

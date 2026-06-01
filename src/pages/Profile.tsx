@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { User as UserIcon, Mail, Shield, Save, LogOut } from 'lucide-react';
+import { User as UserIcon, Mail, Shield, Save, LogOut, Edit2 } from 'lucide-react';
 import PageHeader from '../components/PageHeader';
 import { collection, query, orderBy, onSnapshot, doc, updateDoc } from 'firebase/firestore';
 import { db } from '../firebase';
@@ -14,6 +14,8 @@ const Profile: React.FC = () => {
   
   const [selectedBattalionId, setSelectedBattalionId] = useState('');
   const [selectedCompanyId, setSelectedCompanyId] = useState('');
+  const [fullName, setFullName] = useState('');
+  const [isEditingName, setIsEditingName] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
@@ -40,7 +42,10 @@ const Profile: React.FC = () => {
         setSelectedCompanyId(company.id);
       }
     }
-  }, [profile?.companyId, companies]);
+    if (profile?.fullName) {
+      setFullName(profile.fullName);
+    }
+  }, [profile, companies]);
 
   const handleSave = async () => {
     if (!user || !selectedBattalionId || !selectedCompanyId) return;
@@ -56,8 +61,10 @@ const Profile: React.FC = () => {
       await updateDoc(userRef, {
         battalionId: selectedBattalionId,
         companyId: selectedCompanyId,
-        companyName
+        companyName,
+        fullName
       });
+      setIsEditingName(false);
       await refreshProfile();
       alert("הפרופיל עודכן בהצלחה!");
     } catch (error) {
@@ -76,8 +83,8 @@ const Profile: React.FC = () => {
     .map(c => ({ value: c.id, label: `פלוגה ${c.name}` }));
 
   // Check if anything actually changed
-  const hasChanged = selectedCompanyId !== profile.companyId;
-  const isSaveDisabled = isSaving || !selectedBattalionId || !selectedCompanyId || !hasChanged;
+  const hasChanged = selectedCompanyId !== profile.companyId || fullName !== profile.fullName;
+  const isSaveDisabled = isSaving || !selectedBattalionId || !selectedCompanyId || !hasChanged || !fullName.trim();
 
   return (
     <div className="page-container">
@@ -112,21 +119,33 @@ const Profile: React.FC = () => {
         {/* Info Fields */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            <label style={{ fontSize: '0.875rem', fontWeight: 700, color: '#8E8E93', display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <UserIcon size={14} /> שם מלא
-            </label>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <label style={{ fontSize: '0.875rem', fontWeight: 700, color: '#8E8E93', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <UserIcon size={14} /> שם מלא
+              </label>
+              {!isEditingName && (
+                <button 
+                  onClick={() => setIsEditingName(true)}
+                  style={{ color: '#C16200', display: 'flex', alignItems: 'center', gap: '4px', fontSize: '0.8rem', fontWeight: 600 }}
+                >
+                  <Edit2 size={12} /> עריכה
+                </button>
+              )}
+            </div>
             <input 
-              value={profile.fullName || ''} 
-              readOnly 
+              value={fullName}
+              onChange={(e) => setFullName(e.target.value)}
+              readOnly={!isEditingName}
               style={{ 
                 padding: '12px 16px', 
                 borderRadius: '12px', 
-                border: '1px solid #E5E5EA', 
-                backgroundColor: '#F2F2F7',
-                color: '#636366',
+                border: isEditingName ? '2px solid #C16200' : '1px solid #E5E5EA', 
+                backgroundColor: isEditingName ? '#FFFFFF' : '#F2F2F7',
+                color: '#2C2C2E',
                 fontWeight: 600,
                 fontSize: '1rem',
-                outline: 'none'
+                outline: 'none',
+                transition: 'all 0.2s'
               }} 
             />
           </div>

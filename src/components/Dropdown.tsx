@@ -32,7 +32,7 @@ const Dropdown: React.FC<DropdownProps> = ({ label, options, value, onChange, pl
   }, []);
 
   return (
-    <div ref={dropdownRef} style={{ position: 'relative', width: '100%' }}>
+    <div ref={dropdownRef} style={{ position: 'relative', width: '100%', zIndex: isOpen ? 20 : 1 }}>
       <div 
         onClick={() => !disabled && setIsOpen(!isOpen)}
         style={{
@@ -82,7 +82,8 @@ const Dropdown: React.FC<DropdownProps> = ({ label, options, value, onChange, pl
             options.map((option) => (
               <div 
                 key={option.value}
-                onClick={() => {
+                onClick={(e) => {
+                  e.stopPropagation();
                   onChange(option.value);
                   setIsOpen(false);
                 }}

@@ -96,7 +96,8 @@ const UserManagement: React.FC = () => {
                 padding: '16px',
                 boxSizing: 'border-box',
                 width: '100%',
-                position: 'relative'
+                position: 'relative',
+                zIndex: activeDropdown === user.uid ? 20 : 1
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: '16px', width: '100%' }}>
@@ -105,6 +106,10 @@ const UserManagement: React.FC = () => {
                     <img 
                       src={user.photoURL} 
                       alt={user.fullName} 
+                      onError={(e) => {
+                        e.currentTarget.onerror = null;
+                        e.currentTarget.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(user.fullName)}&background=F2F2F7&color=8E8E93`;
+                      }}
                       style={{ width: '48px', height: '48px', borderRadius: '50%' }}
                     />
                   ) : (
@@ -201,7 +206,8 @@ const UserManagement: React.FC = () => {
                     {(['user', 'editor', 'admin'] as const).map((role) => (
                       <div 
                         key={role}
-                        onClick={() => {
+                        onClick={(e) => {
+                          e.stopPropagation();
                           updateUserRole(user.uid, role);
                           setActiveDropdown(null);
                         }}

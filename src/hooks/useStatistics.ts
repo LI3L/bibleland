@@ -57,15 +57,7 @@ export const useStatistics = (): StatisticsData => {
           }
         });
 
-        // 2. Fetch all users to get companyId mapping
-        const usersSnap = await getDocs(collection(db, 'users'));
-        const userCompanyMap: Record<string, string> = {}; // userId -> companyId
-        usersSnap.forEach(doc => {
-          const data = doc.data();
-          if (data.companyId) {
-            userCompanyMap[doc.id] = data.companyId;
-          }
-        });
+
 
         // 3. Fetch test submissions (ordered by score for leaderboard)
         const submissionsQ = query(
@@ -92,7 +84,7 @@ export const useStatistics = (): StatisticsData => {
         submissionsSnap.forEach(doc => {
           const data = doc.data();
           const userId: string = data.userId;
-          const companyId: string | undefined = userCompanyMap[userId];
+          const companyId: string | undefined = data.companyId;
           const score: number = data.score || 0;
           const timeTaken: number = data.timeTaken || 0;
           const userName: string = data.userName || data.userEmail || 'אנונימי';

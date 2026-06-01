@@ -47,8 +47,9 @@ const Leaderboard: React.FC<LeaderboardProps> = ({ entries }) => {
 
             {/* Name and Info */}
             <div style={{ flex: 1, textAlign: 'right' }}>
-              <div style={{ fontWeight: 900, fontSize: '1rem', color: '#1C1C1E' }}>{entry.companyName || `פלוגה ${entry.companyId}`}</div>
-              <div style={{ fontSize: '0.75rem', fontWeight: 600, color: '#8E8E93' }}>לוחם חסוי</div>
+              <div style={{ fontWeight: 900, fontSize: '1rem', color: '#1C1C1E' }}>
+                חייל/ת מ{entry.companyName || `פלוגה ${entry.companyId}`}
+              </div>
             </div>
 
             {/* Score and Time */}

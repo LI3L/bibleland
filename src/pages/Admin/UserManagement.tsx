@@ -34,6 +34,17 @@ const UserManagement: React.FC = () => {
     return () => unsubscribe();
   }, []);
 
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      const target = event.target as HTMLElement;
+      if (!target.closest('.role-dropdown-container')) {
+        setActiveDropdown(null);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
   const updateUserRole = async (uid: string, newRole: 'user' | 'admin' | 'editor') => {
     try {
       const userRef = doc(db, 'users', uid);
@@ -160,6 +171,7 @@ const UserManagement: React.FC = () => {
                   position: 'relative'
                 }} 
                 onClick={(e) => e.stopPropagation()}
+                className="role-dropdown-container"
               >
                 <div 
                   onClick={() => setActiveDropdown(activeDropdown === user.uid ? null : user.uid)}

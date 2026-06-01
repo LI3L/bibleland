@@ -178,9 +178,19 @@ const StoryView: React.FC = () => {
     // Clean the HTML
     const cleanHTML = DOMPurify.sanitize(htmlContent);
     
-    // Parse and replace text nodes
+    // Parse and replace text nodes and inline styles
     return parse(cleanHTML, {
-      replace: (domNode) => {
+      replace: (domNode: any) => {
+        // Adjust inline font-sizes from rich text editors so they scale with textSizeMultiplier
+        if (domNode.type === 'tag' && domNode.attribs && domNode.attribs.style) {
+          domNode.attribs.style = domNode.attribs.style.replace(
+            /font-size\s*:\s*([0-9.]+)(px|pt|em|rem);?/gi,
+            (_: string, val: string, unit: string) => {
+              return `font-size: ${parseFloat(val) * textSizeMultiplier}${unit};`;
+            }
+          );
+        }
+
         // If the node is a Text node and has some non-whitespace content
         if (domNode.type === 'text' && domNode.data.trim() !== '') {
           return <>{renderTextWithGlossary(domNode.data)}</>;

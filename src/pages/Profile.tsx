@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { User as UserIcon, Mail, Shield, Users, Save, LogOut } from 'lucide-react';
+import { User as UserIcon, Mail, Shield, Save, LogOut } from 'lucide-react';
 import PageHeader from '../components/PageHeader';
 import { collection, query, orderBy, onSnapshot, doc, updateDoc } from 'firebase/firestore';
 import { db } from '../firebase';

@@ -8,7 +8,7 @@ import type { Battalion, Company } from '../types';
 import Dropdown from '../components/Dropdown';
 
 const CompanySelect: React.FC = () => {
-  const { user, profile, refreshProfile } = useAuth();
+  const { user, refreshProfile } = useAuth();
   const [battalions, setBattalions] = useState<Battalion[]>([]);
   const [companies, setCompanies] = useState<Company[]>([]);
   const [loading, setLoading] = useState(true);

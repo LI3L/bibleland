@@ -48,20 +48,28 @@ const Profile: React.FC = () => {
   }, [profile, companies]);
 
   const handleSave = async () => {
-    if (!user || !selectedBattalionId || !selectedCompanyId) return;
+    if (!user || !selectedBattalionId) return;
     
     setIsSaving(true);
     try {
       const battalion = battalions.find(b => b.id === selectedBattalionId);
-      const company = companies.find(c => c.id === selectedCompanyId);
-      if (!battalion || !company) throw new Error("Invalid selection");
+      if (!battalion) throw new Error("Invalid selection");
 
-      const companyName = `גדוד ${battalion.name} פלוגה ${company.name}`;
+      const isMifkada = battalion.name === 'מפקדה';
+      if (!isMifkada && !selectedCompanyId) throw new Error("Invalid selection");
+
+      let companyNameStr = 'מפקדה';
+      if (!isMifkada) {
+        const company = companies.find(c => c.id === selectedCompanyId);
+        if (!company) throw new Error("Invalid selection");
+        companyNameStr = `גדוד ${battalion.name} פלוגה ${company.name}`;
+      }
+
       const userRef = doc(db, 'users', user.uid);
       await updateDoc(userRef, {
         battalionId: selectedBattalionId,
-        companyId: selectedCompanyId,
-        companyName,
+        companyId: isMifkada ? '' : selectedCompanyId,
+        companyName: companyNameStr,
         fullName
       });
       setIsEditingName(false);
@@ -82,9 +90,12 @@ const Profile: React.FC = () => {
     .filter(c => c.battalionId === selectedBattalionId)
     .map(c => ({ value: c.id, label: `פלוגה ${c.name}` }));
 
+  const selectedBattalion = battalions.find(b => b.id === selectedBattalionId);
+  const isMifkada = selectedBattalion?.name === 'מפקדה';
+
   // Check if anything actually changed
-  const hasChanged = selectedCompanyId !== profile.companyId || fullName !== profile.fullName;
-  const isSaveDisabled = isSaving || !selectedBattalionId || !selectedCompanyId || !hasChanged || !fullName.trim();
+  const hasChanged = selectedCompanyId !== profile.companyId || fullName !== profile.fullName || selectedBattalionId !== profile.battalionId;
+  const isSaveDisabled = isSaving || !selectedBattalionId || (!isMifkada && !selectedCompanyId) || !hasChanged || !fullName.trim();
 
   return (
     <div className="page-container">
@@ -186,14 +197,16 @@ const Profile: React.FC = () => {
               placeholder="בחר גדוד..."
             />
 
-            <Dropdown 
-              label="פלוגה"
-              options={companyOptions}
-              value={selectedCompanyId}
-              onChange={setSelectedCompanyId}
-              placeholder={selectedBattalionId ? "בחר פלוגה..." : "קודם בחר גדוד"}
-              disabled={!selectedBattalionId}
-            />
+            {!isMifkada && (
+              <Dropdown 
+                label="פלוגה"
+                options={companyOptions}
+                value={selectedCompanyId}
+                onChange={setSelectedCompanyId}
+                placeholder={selectedBattalionId ? "בחר פלוגה..." : "קודם בחר גדוד"}
+                disabled={!selectedBattalionId}
+              />
+            )}
           </div>
         </div>
 

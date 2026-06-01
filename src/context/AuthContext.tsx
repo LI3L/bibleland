@@ -16,6 +16,7 @@ export interface UserProfile {
   role: 'user' | 'admin' | 'editor';
   companyId?: string;
   companyName?: string;
+  battalionId?: string;
   lastLogin?: any;
   firstLogin?: any;
 }

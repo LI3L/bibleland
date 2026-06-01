@@ -60,6 +60,21 @@ export const useStatistics = (): StatisticsData => {
           }
         });
 
+        // Add virtual company for Mifkada
+        const mifkadaId = 'virtual-mifkada';
+        companiesMap[mifkadaId] = 'מפקדה';
+        companyStatsMap[mifkadaId] = {
+          id: mifkadaId,
+          battalionId: '',
+          name: 'מפקדה',
+          averageScore: 0,
+          completionRate: 0,
+          rank: 0,
+          fillingsCount: 0,
+          successRate: 0,
+          submitsCount: 0,
+        };
+
 
 
         // 3. Fetch test submissions (ordered by score for leaderboard)
@@ -93,12 +108,18 @@ export const useStatistics = (): StatisticsData => {
           const timeTaken: number = data.timeTaken || 0;
           const userName: string = data.userName || data.userEmail || 'אנונימי';
 
+          // Determine effective company ID (handle Mifkada)
+          let effectiveCompanyId = companyId;
+          if (!effectiveCompanyId && data.companyName === 'מפקדה') {
+            effectiveCompanyId = 'virtual-mifkada';
+          }
+
           // Aggregate company data
-          if (companyId && companyStatsMap[companyId]) {
-            companyScoreSums[companyId] = (companyScoreSums[companyId] || 0) + score;
-            companySubmitCounts[companyId] = (companySubmitCounts[companyId] || 0) + 1;
+          if (effectiveCompanyId && companyStatsMap[effectiveCompanyId]) {
+            companyScoreSums[effectiveCompanyId] = (companyScoreSums[effectiveCompanyId] || 0) + score;
+            companySubmitCounts[effectiveCompanyId] = (companySubmitCounts[effectiveCompanyId] || 0) + 1;
             if (score >= 60) {
-              companySuccess[companyId] = (companySuccess[companyId] || 0) + 1;
+              companySuccess[effectiveCompanyId] = (companySuccess[effectiveCompanyId] || 0) + 1;
             }
           }
 
@@ -109,7 +130,7 @@ export const useStatistics = (): StatisticsData => {
               name: userName,
               score,
               timeTaken,
-              companyId: companyId || '',
+              companyId: effectiveCompanyId || '',
               companyName: data.companyName || '',
             };
           }

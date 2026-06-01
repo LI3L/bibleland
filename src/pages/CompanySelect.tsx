@@ -36,19 +36,27 @@ const CompanySelect: React.FC = () => {
   }, []);
 
   const handleSave = async () => {
-    if (!user || !selectedBattalionId || !selectedCompanyId) return;
+    if (!user || !selectedBattalionId) return;
     
     const battalion = battalions.find(b => b.id === selectedBattalionId);
-    const company = companies.find(c => c.id === selectedCompanyId);
-    if (!battalion || !company) return;
+    if (!battalion) return;
 
-    const fullCompanyName = `גדוד ${battalion.name} פלוגה ${company.name}`;
+    const isMifkada = battalion.name === 'מפקדה';
+    if (!isMifkada && !selectedCompanyId) return;
+
+    let fullCompanyName = 'מפקדה';
+    if (!isMifkada) {
+      const company = companies.find(c => c.id === selectedCompanyId);
+      if (company) {
+        fullCompanyName = `גדוד ${battalion.name} פלוגה ${company.name}`;
+      }
+    }
 
     try {
       const userRef = doc(db, 'users', user.uid);
       await updateDoc(userRef, {
         battalionId: selectedBattalionId,
-        companyId: selectedCompanyId,
+        companyId: isMifkada ? '' : selectedCompanyId,
         companyName: fullCompanyName
       });
       await refreshProfile();
@@ -71,6 +79,10 @@ const CompanySelect: React.FC = () => {
   const companyOptions = companies
     .filter(c => c.battalionId === selectedBattalionId)
     .map(c => ({ value: c.id, label: `פלוגה ${c.name}` }));
+
+  const selectedBattalion = battalions.find(b => b.id === selectedBattalionId);
+  const isMifkada = selectedBattalion?.name === 'מפקדה';
+  const isSaveDisabled = !selectedBattalionId || (!isMifkada && !selectedCompanyId);
 
   return (
     <div style={{ 
@@ -105,21 +117,23 @@ const CompanySelect: React.FC = () => {
             placeholder="בחר גדוד..."
           />
 
-          <Dropdown 
-            label="פלוגה"
-            options={companyOptions}
-            value={selectedCompanyId || ''}
-            onChange={(val) => setSelectedCompanyId(val)}
-            placeholder={selectedBattalionId ? "בחר פלוגה..." : "קודם בחר גדוד"}
-            disabled={!selectedBattalionId}
-          />
+          {!isMifkada && (
+            <Dropdown 
+              label="פלוגה"
+              options={companyOptions}
+              value={selectedCompanyId || ''}
+              onChange={(val) => setSelectedCompanyId(val)}
+              placeholder={selectedBattalionId ? "בחר פלוגה..." : "קודם בחר גדוד"}
+              disabled={!selectedBattalionId}
+            />
+          )}
         </div>
 
         <button 
           onClick={handleSave}
-          disabled={!selectedBattalionId || !selectedCompanyId}
+          disabled={isSaveDisabled}
           style={{
-            backgroundColor: (!selectedBattalionId || !selectedCompanyId) ? '#E5E5EA' : '#C16200',
+            backgroundColor: isSaveDisabled ? '#E5E5EA' : '#C16200',
             color: 'white',
             padding: '16px',
             borderRadius: '16px',
@@ -131,7 +145,7 @@ const CompanySelect: React.FC = () => {
             gap: '10px',
             marginTop: '16px',
             border: 'none',
-            cursor: (!selectedBattalionId || !selectedCompanyId) ? 'not-allowed' : 'pointer',
+            cursor: isSaveDisabled ? 'not-allowed' : 'pointer',
             transition: 'all 0.2s ease'
           }}
         >

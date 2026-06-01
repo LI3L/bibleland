@@ -42,7 +42,10 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) =
   
   if (!user) return <Navigate to="/login" />;
   
-  if (!profile?.companyId && location.pathname !== '/select-company') {
+  const isMifkada = profile?.companyName === 'מפקדה';
+  const needsOnboarding = !profile?.battalionId || (!isMifkada && !profile?.companyId);
+  
+  if (needsOnboarding && location.pathname !== '/select-company') {
     return <Navigate to="/select-company" />;
   }
   

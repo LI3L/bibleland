@@ -108,6 +108,19 @@ const Home: React.FC = () => {
         <div style={{ fontSize: '0.875rem', color: '#78350F', opacity: 0.8, marginTop: '24px', fontWeight: 600 }}>
           פותח ע״י צוות היזמות של גדוד אלון
         </div>
+
+        <div style={{ display: 'flex', justifyContent: 'center', marginTop: '12px' }}>
+          <img 
+            src="/gdud-alon-logo.jpg" 
+            alt="לוגו גדוד אלון" 
+            style={{ 
+              height: '28px', 
+              width: '28px', 
+              objectFit: 'contain',
+              borderRadius: '50%'
+            }} 
+          />
+        </div>
       </div>
 
       {/* Navigation Cards List */}

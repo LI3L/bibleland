@@ -1,48 +1,60 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { User as UserIcon, Mail, Users, Save, LogOut } from 'lucide-react';
+import { User as UserIcon, Mail, Shield, Users, Save, LogOut } from 'lucide-react';
 import PageHeader from '../components/PageHeader';
-import { collection, query, orderBy, getDocs, doc, updateDoc } from 'firebase/firestore';
+import { collection, query, orderBy, onSnapshot, doc, updateDoc } from 'firebase/firestore';
 import { db } from '../firebase';
-import type { Company } from '../types';
+import type { Battalion, Company } from '../types';
+import Dropdown from '../components/Dropdown';
 
 const Profile: React.FC = () => {
   const { user, profile, refreshProfile, logout } = useAuth();
-  const [selectedCompanyId, setSelectedCompanyId] = useState(profile?.companyId || '');
+  const [battalions, setBattalions] = useState<Battalion[]>([]);
   const [companies, setCompanies] = useState<Company[]>([]);
+  
+  const [selectedBattalionId, setSelectedBattalionId] = useState('');
+  const [selectedCompanyId, setSelectedCompanyId] = useState('');
   const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
-    const fetchCompanies = async () => {
-      try {
-        const q = query(collection(db, 'companies'), orderBy('name', 'asc'));
-        const querySnapshot = await getDocs(q);
-        const companiesData = querySnapshot.docs.map(doc => ({
-          id: doc.id,
-          ...doc.data()
-        } as Company));
-        setCompanies(companiesData);
-      } catch (error) {
-        console.error("Failed to fetch companies:", error);
-      }
-    };
-    fetchCompanies();
+    const qB = query(collection(db, 'battalions'), orderBy('name', 'asc'));
+    const unB = onSnapshot(qB, (snapshot) => {
+      const bData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Battalion)).filter(b => !b.isDeleted);
+      setBattalions(bData);
+    });
+
+    const qC = query(collection(db, 'companies'), orderBy('name', 'asc'));
+    const unC = onSnapshot(qC, (snapshot) => {
+      const cData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Company)).filter(c => !c.isDeleted);
+      setCompanies(cData);
+    });
+
+    return () => { unB(); unC(); };
   }, []);
 
   useEffect(() => {
-    if (profile?.companyId) {
-      setSelectedCompanyId(profile.companyId);
+    if (profile?.companyId && companies.length > 0) {
+      const company = companies.find(c => c.id === profile.companyId);
+      if (company) {
+        setSelectedBattalionId(company.battalionId);
+        setSelectedCompanyId(company.id);
+      }
     }
-  }, [profile?.companyId]);
+  }, [profile?.companyId, companies]);
 
   const handleSave = async () => {
-    if (!user || !selectedCompanyId) return;
+    if (!user || !selectedBattalionId || !selectedCompanyId) return;
     
     setIsSaving(true);
     try {
-      const companyName = companies.find(c => c.id === selectedCompanyId)?.name || '';
+      const battalion = battalions.find(b => b.id === selectedBattalionId);
+      const company = companies.find(c => c.id === selectedCompanyId);
+      if (!battalion || !company) throw new Error("Invalid selection");
+
+      const companyName = `גדוד ${battalion.name} פלוגה ${company.name}`;
       const userRef = doc(db, 'users', user.uid);
       await updateDoc(userRef, {
+        battalionId: selectedBattalionId,
         companyId: selectedCompanyId,
         companyName
       });
@@ -57,6 +69,15 @@ const Profile: React.FC = () => {
   };
 
   if (!profile) return null;
+
+  const battalionOptions = battalions.map(b => ({ value: b.id, label: `גדוד ${b.name}` }));
+  const companyOptions = companies
+    .filter(c => c.battalionId === selectedBattalionId)
+    .map(c => ({ value: c.id, label: `פלוגה ${c.name}` }));
+
+  // Check if anything actually changed
+  const hasChanged = selectedCompanyId !== profile.companyId;
+  const isSaveDisabled = isSaving || !selectedBattalionId || !selectedCompanyId || !hasChanged;
 
   return (
     <div className="page-container">
@@ -130,38 +151,38 @@ const Profile: React.FC = () => {
             />
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            <label style={{ fontSize: '0.875rem', fontWeight: 700, color: '#8E8E93', display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <Users size={14} /> פלוגה
-            </label>
-            <select 
-              value={selectedCompanyId} 
-              onChange={(e) => setSelectedCompanyId(e.target.value)}
-              style={{ 
-                padding: '12px 16px', 
-                borderRadius: '12px', 
-                border: '1px solid #C16200', 
-                backgroundColor: 'white',
-                fontWeight: 700,
-                fontSize: '1rem',
-                outline: 'none',
-                appearance: 'none',
-                cursor: 'pointer'
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', marginTop: '8px' }}>
+            <div style={{ fontSize: '0.875rem', fontWeight: 700, color: '#8E8E93', display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <Shield size={14} /> שיוך יחידתי
+            </div>
+            
+            <Dropdown 
+              label="גדוד"
+              options={battalionOptions}
+              value={selectedBattalionId}
+              onChange={(val) => {
+                setSelectedBattalionId(val);
+                setSelectedCompanyId(''); // Reset company when battalion changes
               }}
-            >
-              <option value="" disabled>בחר פלוגה</option>
-              {companies.map(c => (
-                <option key={c.id} value={c.id}>{c.name}</option>
-              ))}
-            </select>
+              placeholder="בחר גדוד..."
+            />
+
+            <Dropdown 
+              label="פלוגה"
+              options={companyOptions}
+              value={selectedCompanyId}
+              onChange={setSelectedCompanyId}
+              placeholder={selectedBattalionId ? "בחר פלוגה..." : "קודם בחר גדוד"}
+              disabled={!selectedBattalionId}
+            />
           </div>
         </div>
 
         <button 
           onClick={handleSave}
-          disabled={isSaving || !selectedCompanyId || selectedCompanyId === profile.companyId}
+          disabled={isSaveDisabled}
           style={{
-            backgroundColor: (isSaving || !selectedCompanyId || selectedCompanyId === profile.companyId) ? '#E5E5EA' : '#C16200',
+            backgroundColor: isSaveDisabled ? '#E5E5EA' : '#C16200',
             color: 'white',
             padding: '16px',
             borderRadius: '16px',
@@ -173,7 +194,7 @@ const Profile: React.FC = () => {
             gap: '10px',
             marginTop: '12px',
             border: 'none',
-            cursor: (isSaving || !selectedCompanyId || selectedCompanyId === profile.companyId) ? 'not-allowed' : 'pointer'
+            cursor: isSaveDisabled ? 'not-allowed' : 'pointer'
           }}
         >
           <Save size={20} />

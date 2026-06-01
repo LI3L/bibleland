@@ -15,6 +15,8 @@ import { useActivity } from '../hooks/useActivity';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { db } from '../firebase';
 import { createNikkudInsensitiveRegex, stripNikkud } from '../utils/hebrew';
+import parse from 'html-react-parser';
+import DOMPurify from 'dompurify';
 
 type TabType = 'text' | 'background' | 'glossary' | 'interpretation' | 'timeline';
 
@@ -123,6 +125,7 @@ const StoryView: React.FC = () => {
     if (!story.glossary || story.glossary.length === 0) return [text];
     
     let parts: (string | React.ReactNode)[] = [text];
+    let keyIndex = 0;
     
     // Sort glossary by length descending to match longer phrases first
     const sortedGlossary = [...story.glossary].sort((a, b) => b.word.length - a.word.length);
@@ -132,7 +135,7 @@ const StoryView: React.FC = () => {
       const regex = createNikkudInsensitiveRegex(word);
       const strippedWord = stripNikkud(word);
       
-      parts.forEach(part => {
+      parts.forEach((part, partIdx) => {
         if (typeof part !== 'string') {
           newParts.push(part);
           return;
@@ -145,7 +148,7 @@ const StoryView: React.FC = () => {
           if (stripNikkud(subPart) === strippedWord && subPart !== '') {
             newParts.push(
               <span 
-                key={`${word}-${i}-${subPart}`}
+                key={`glossary-${keyIndex++}`}
                 onClick={(e) => handleWordClick(e, subPart, meaning)}
                 style={{ 
                   color: '#D97706', 
@@ -167,6 +170,23 @@ const StoryView: React.FC = () => {
     });
 
     return parts;
+  };
+
+  const renderRichText = (htmlContent: string) => {
+    if (!htmlContent) return null;
+    
+    // Clean the HTML
+    const cleanHTML = DOMPurify.sanitize(htmlContent);
+    
+    // Parse and replace text nodes
+    return parse(cleanHTML, {
+      replace: (domNode) => {
+        // If the node is a Text node and has some non-whitespace content
+        if (domNode.type === 'text' && domNode.data.trim() !== '') {
+          return <>{renderTextWithGlossary(domNode.data)}</>;
+        }
+      }
+    });
   };
 
   const renderExpandedContent = () => {
@@ -198,8 +218,8 @@ const StoryView: React.FC = () => {
           </button>
         </div>
         
-        <div style={{ fontSize: `${1 * textSizeMultiplier}rem`, lineHeight: '1.6', color: '#3A3A3C' }}>
-          {activeTab === 'background' && story.background}
+        <div style={{ fontSize: `${1 * textSizeMultiplier}rem`, lineHeight: '1.6', color: '#3A3A3C' }} className="rich-text-content">
+          {activeTab === 'background' && renderRichText(story.background)}
           {activeTab === 'glossary' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
               {story.glossary.map((item, idX) => (
@@ -210,8 +230,8 @@ const StoryView: React.FC = () => {
               ))}
             </div>
           )}
-          {activeTab === 'interpretation' && story.interpretation}
-          {activeTab === 'timeline' && story.timeline}
+          {activeTab === 'interpretation' && renderRichText(story.interpretation)}
+          {activeTab === 'timeline' && renderRichText(story.timeline)}
         </div>
       </div>
     );
@@ -329,17 +349,31 @@ const StoryView: React.FC = () => {
           </div>
         )}
 
-        {story.text.split('...').filter(part => part.trim() !== '').map((part, i) => (
-          <p key={i} style={{ marginBottom: '16px' }}>
-            {renderTextWithGlossary(part)}
-          </p>
-        ))}
+        <div className="rich-text-content">
+          {renderRichText(story.text)}
+        </div>
       </div>
 
       <style>{`
         @keyframes fadeInUp {
           from { opacity: 0; transform: translate(-50%, -90%); }
           to { opacity: 1; transform: translate(-50%, -100%); }
+        }
+        
+        .rich-text-content p {
+          margin-bottom: 16px;
+        }
+        
+        .rich-text-content ul, .rich-text-content ol {
+          margin-right: 20px;
+          margin-bottom: 16px;
+          padding-right: 20px;
+        }
+        
+        .rich-text-content img {
+          max-width: 100%;
+          height: auto;
+          border-radius: 8px;
         }
       `}</style>
 

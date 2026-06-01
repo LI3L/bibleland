@@ -5,12 +5,19 @@ import PageHeader from '../../components/PageHeader';
 import { doc, getDoc, setDoc, collection, getDocs, deleteDoc } from 'firebase/firestore';
 import { db } from '../../firebase';
 import { syncLimudiyaStories } from '../../utils/sync';
-
+import JoditEditor from 'jodit-react';
 interface GlossaryItem {
   word: string;
   meaning: string;
 }
 
+const joditConfig = {
+  readonly: false,
+  direction: 'rtl' as const,
+  language: 'he',
+  toolbarAdaptive: false,
+  buttons: ['source', '|', 'bold', 'strikethrough', 'underline', 'italic', '|', 'ul', 'ol', '|', 'outdent', 'indent', '|', 'font', 'fontsize', 'brush', 'paragraph', '|', 'image', 'video', 'table', 'link', '|', 'align', 'undo', 'redo', '|', 'hr', 'eraser', 'copyformat', '|', 'symbol', 'fullsize']
+};
 
 const StoryEditor: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -187,11 +194,15 @@ const StoryEditor: React.FC = () => {
           <h3 style={{ borderBottom: '1px solid #EEE', paddingBottom: '8px' }}>תוכן הסיפור</h3>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
             <label style={{ fontSize: '0.8rem', fontWeight: 800 }}>הפסוקים</label>
-            <textarea value={text} onChange={(e) => setText(e.target.value)} style={{ ...inputStyle, minHeight: '150px' }} />
+            <div className="editor-wrapper" dir="rtl">
+              <JoditEditor value={text} config={joditConfig} onBlur={newContent => setText(newContent)} />
+            </div>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
             <label style={{ fontSize: '0.8rem', fontWeight: 800 }}>פירוט קצר</label>
-            <textarea value={summary} onChange={(e) => setSummary(e.target.value)} style={{ ...inputStyle, minHeight: '80px' }} />
+            <div className="editor-wrapper" dir="rtl">
+              <JoditEditor value={summary} config={joditConfig} onBlur={newContent => setSummary(newContent)} />
+            </div>
           </div>
         </section>
 
@@ -200,15 +211,21 @@ const StoryEditor: React.FC = () => {
           <h3 style={{ borderBottom: '1px solid #EEE', paddingBottom: '8px' }}>תוכן מורחב</h3>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
             <label style={{ fontSize: '0.8rem', fontWeight: 800 }}>רקע כללי</label>
-            <textarea value={background} onChange={(e) => setBackground(e.target.value)} style={{ ...inputStyle, minHeight: '80px' }} />
+            <div className="editor-wrapper" dir="rtl">
+              <JoditEditor value={background} config={joditConfig} onBlur={newContent => setBackground(newContent)} />
+            </div>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
             <label style={{ fontSize: '0.8rem', fontWeight: 800 }}>ציר הזמן</label>
-            <textarea value={timeline} onChange={(e) => setTimeline(e.target.value)} style={{ ...inputStyle, minHeight: '80px' }} />
+            <div className="editor-wrapper" dir="rtl">
+              <JoditEditor value={timeline} config={joditConfig} onBlur={newContent => setTimeline(newContent)} />
+            </div>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
             <label style={{ fontSize: '0.8rem', fontWeight: 800 }}>פרשנות</label>
-            <textarea value={interpretation} onChange={(e) => setInterpretation(e.target.value)} style={{ ...inputStyle, minHeight: '80px' }} />
+            <div className="editor-wrapper" dir="rtl">
+              <JoditEditor value={interpretation} config={joditConfig} onBlur={newContent => setInterpretation(newContent)} />
+            </div>
           </div>
         </section>
 

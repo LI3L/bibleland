@@ -37,7 +37,7 @@ export const createNikkudInsensitiveRegex = (word: string): RegExp => {
     })
     .join('');
   
-  // Use word boundaries if possible, but Hebrew boundaries can be tricky with nikkud.
-  // We'll use a capture group for the entire match.
-  return new RegExp(`(${regexString})`, 'g');
+  // Use negative lookarounds to ensure we only match whole words.
+  // We check that the word is not immediately preceded or followed by another Hebrew letter or Nikkud.
+  return new RegExp(`(?<![א-ת\\u0591-\\u05C7])(${regexString})(?![א-ת\\u0591-\\u05C7])`, 'g');
 };

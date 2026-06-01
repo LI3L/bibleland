@@ -163,3 +163,24 @@ a {
   gap: 24px;
   width: 100%;
 }
+
+/* Rich Text Editor Customizations */
+.editor-wrapper {
+  background-color: white;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-color);
+  overflow: hidden;
+  direction: rtl;
+}
+
+.editor-wrapper .jodit-container {
+  border: none !important;
+}
+
+.editor-wrapper .jodit-wysiwyg {
+  min-height: 150px !important;
+  font-family: inherit !important;
+  font-size: 1rem !important;
+  direction: rtl !important;
+  text-align: right !important;
+}

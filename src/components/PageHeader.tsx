@@ -1,5 +1,5 @@
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 
 interface PageHeaderProps {
@@ -8,14 +8,38 @@ interface PageHeaderProps {
   children?: React.ReactNode;
 }
 
+const getLogicalBackPath = (pathname: string): string => {
+  if (pathname.startsWith('/story/')) return '/limudiyot';
+  if (pathname.startsWith('/test/')) return '/limudiyot';
+  if (pathname.startsWith('/navigation/run/')) return '/navigation';
+  
+  if (pathname.startsWith('/admin/edit-')) return '/admin/manage-content';
+  if (pathname === '/admin/users') return '/admin';
+  if (pathname === '/admin/companies') return '/admin';
+  if (pathname === '/admin/manage-content') return '/admin';
+  if (pathname === '/admin/export-grades') return '/admin';
+  if (pathname === '/admin') return '/';
+  
+  if (pathname === '/limudiyot') return '/';
+  if (pathname === '/progress') return '/';
+  if (pathname === '/explanation') return '/';
+  if (pathname === '/profile') return '/';
+  if (pathname === '/navigation') return '/';
+  if (pathname === '/select-company') return '/';
+  
+  return '/';
+};
+
 const PageHeader: React.FC<PageHeaderProps> = ({ title, backTo, children }) => {
   const navigate = useNavigate();
+  const location = useLocation();
 
   const handleBack = () => {
     if (backTo) {
       navigate(backTo);
     } else {
-      navigate(-1);
+      const fallback = getLogicalBackPath(location.pathname);
+      navigate(fallback);
     }
   };
 

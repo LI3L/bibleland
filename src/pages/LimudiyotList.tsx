@@ -1,12 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import type { Limudiyit } from '../types';
 import { useNavigate } from 'react-router-dom';
-import { Book, Lock, ChevronLeft, CheckCircle2, Plus, Edit2, ClipboardCheck } from 'lucide-react';
+import { Book, Lock, ChevronLeft, CheckCircle2, Plus, Edit2, ClipboardCheck, Trash2 } from 'lucide-react';
 import PageHeader from '../components/PageHeader';
 import { useAuth } from '../context/AuthContext';
 import { useUserProgress } from '../hooks/useUserProgress';
-import { collection, query, orderBy, onSnapshot } from 'firebase/firestore';
+import { collection, query, orderBy, onSnapshot, deleteDoc, doc } from 'firebase/firestore';
 import { db } from '../firebase';
+import { syncLimudiyaStories } from '../utils/sync';
 
 interface Props {
   isAdminMode?: boolean;
@@ -57,6 +58,32 @@ const LimudiyotList: React.FC<Props> = ({ isAdminMode = false }) => {
   const toggleCompletion = (e: React.MouseEvent, storyId: string) => {
     e.stopPropagation(); 
     toggleStoryCompletion(storyId);
+  };
+
+  const handleDeleteLimudiya = async (e: React.MouseEvent, id: string) => {
+    e.stopPropagation();
+    if (window.confirm('האם אתה בטוח שברצונך למחוק לימודית זו ואת כל המידע שקשור אליה? (פעולה זו אינה הפיכה)')) {
+      try {
+        await deleteDoc(doc(db, 'limudiyot', id));
+        await deleteDoc(doc(db, 'tests', id));
+      } catch (error) {
+        console.error("Delete failed:", error);
+        alert("שגיאה במחיקה.");
+      }
+    }
+  };
+
+  const handleDeleteStory = async (e: React.MouseEvent, storyId: string, limudiyaId: string) => {
+    e.stopPropagation();
+    if (window.confirm('האם אתה בטוח שברצונך למחוק סיפור זה? (פעולה זו אינה הפיכה)')) {
+      try {
+        await deleteDoc(doc(db, 'stories', storyId));
+        await syncLimudiyaStories(limudiyaId);
+      } catch (error) {
+        console.error("Delete failed:", error);
+        alert("שגיאה במחיקה.");
+      }
+    }
   };
 
   const now = new Date();
@@ -185,18 +212,34 @@ const LimudiyotList: React.FC<Props> = ({ isAdminMode = false }) => {
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
               {isAdminMode && isEditor && (
-                <button 
-                  onClick={(e) => { e.stopPropagation(); navigate(`/admin/edit-limudiya/${item.id}`); }}
-                  style={{ 
-                    width: '40px', height: '40px', borderRadius: '12px', 
-                    backgroundColor: '#F2F2F7', color: '#8E8E93',
-                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    border: 'none',
-                    cursor: 'pointer'
-                  }}
-                >
-                  <Edit2 size={18} />
-                </button>
+                <>
+                  <button 
+                    onClick={(e) => handleDeleteLimudiya(e, item.id)}
+                    style={{ 
+                      width: '40px', height: '40px', borderRadius: '12px', 
+                      backgroundColor: '#FEE2E2', color: '#DC2626',
+                      display: 'flex', alignItems: 'center', justifyContent: 'center',
+                      border: 'none',
+                      cursor: 'pointer'
+                    }}
+                    title="מחק לימודית"
+                  >
+                    <Trash2 size={18} />
+                  </button>
+                  <button 
+                    onClick={(e) => { e.stopPropagation(); navigate(`/admin/edit-limudiya/${item.id}`); }}
+                    style={{ 
+                      width: '40px', height: '40px', borderRadius: '12px', 
+                      backgroundColor: '#F2F2F7', color: '#8E8E93',
+                      display: 'flex', alignItems: 'center', justifyContent: 'center',
+                      border: 'none',
+                      cursor: 'pointer'
+                    }}
+                    title="ערוך לימודית"
+                  >
+                    <Edit2 size={18} />
+                  </button>
+                </>
               )}
               <div className="icon-box" style={{ backgroundColor: '#FFF4E5', color: '#C16200', borderRadius: '16px' }}>
                 {effectiveIsLocked ? <Lock size={24} /> : <Book size={24} />}
@@ -244,7 +287,23 @@ const LimudiyotList: React.FC<Props> = ({ isAdminMode = false }) => {
                        <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>לחצו על העיגול לסימון השלמה</span>
                      </div>
                    </div>
-                   <ChevronLeft size={20} color="#D1D1D6" />
+                   <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                     {isAdminMode && isEditor && (
+                        <button 
+                          onClick={(e) => handleDeleteStory(e, story.id, item.id)}
+                          style={{ 
+                            width: '36px', height: '36px', borderRadius: '10px', 
+                            backgroundColor: '#FEE2E2', color: '#DC2626',
+                            display: 'flex', alignItems: 'center', justifyContent: 'center',
+                            border: 'none', cursor: 'pointer'
+                          }}
+                          title="מחק סיפור"
+                        >
+                          <Trash2 size={16} />
+                        </button>
+                     )}
+                     <ChevronLeft size={20} color="#D1D1D6" />
+                   </div>
                  </div>
               ))}
               

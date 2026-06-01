@@ -20,8 +20,8 @@ const Header: React.FC = () => {
       zIndex: 100,
       direction: 'ltr'
     }}>
-      {/* Book Icon on the Left */}
-      <div style={{ justifySelf: 'start' }}>
+      {/* Icons on the Left */}
+      <div style={{ justifySelf: 'start', display: 'flex', alignItems: 'center', gap: '12px' }}>
         <div 
           onClick={() => navigate('/explanation')}
           style={{ 
@@ -37,6 +37,12 @@ const Header: React.FC = () => {
         >
           <Book size={24} />
         </div>
+        
+        {isAdmin && (
+          <Link to="/admin" style={{ color: '#8E8E93', display: 'flex', alignItems: 'center' }}>
+            <Settings size={28} />
+          </Link>
+        )}
       </div>
 
       {/* Centered Clickable Title */}
@@ -58,11 +64,7 @@ const Header: React.FC = () => {
       
       {/* Menu Icon on the Right */}
       <div style={{ display: 'flex', alignItems: 'center', gap: '12px', justifySelf: 'end' }}>
-        {isAdmin && (
-          <Link to="/admin" style={{ color: '#8E8E93', display: 'flex', alignItems: 'center' }}>
-            <Settings size={28} />
-          </Link>
-        )}
+        <img src="/logo.png" alt="Logo" style={{ width: '28px', height: '28px', objectFit: 'contain' }} />
         {user ? (
             <Link to="/profile" style={{ display: 'flex', alignItems: 'center' }}>
               <img 

@@ -42,11 +42,12 @@ const Home: React.FC = () => {
     { 
       id: 'navigation', 
       title: 'ריצת ניווט', 
-      subtitle: 'ענו על השאלות בנקודות הניווט', 
+      subtitle: 'בקרוב...', 
       icon: <MapIcon size={24} />, 
-      color: '#7C3AED',
-      bgColor: '#F5F3FF',
-      path: '/navigation'
+      color: '#9CA3AF',
+      bgColor: '#F3F4F6',
+      path: '/navigation',
+      disabled: true
     }
   ];
 
@@ -115,17 +116,18 @@ const Home: React.FC = () => {
           <div 
             key={item.id} 
             className="card" 
-            onClick={() => navigate(item.path)}
+            onClick={() => !item.disabled && navigate(item.path)}
             style={{ 
               display: 'flex', 
               alignItems: 'center', 
               justifyContent: 'space-between', 
               padding: '24px 20px',
-              cursor: 'pointer',
+              cursor: item.disabled ? 'not-allowed' : 'pointer',
+              opacity: item.disabled ? 0.6 : 1,
               border: `1px solid ${item.color}20`,
-              backgroundColor: 'white',
+              backgroundColor: item.disabled ? '#F9FAFB' : 'white',
               borderRadius: '24px',
-              boxShadow: '0 4px 12px rgba(0,0,0,0.03)'
+              boxShadow: item.disabled ? 'none' : '0 4px 12px rgba(0,0,0,0.03)'
             }}
           >
             <div style={{ color: '#D1D1D6' }}>

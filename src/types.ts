@@ -41,14 +41,22 @@ export interface Limudiyit {
   stories: Story[];
 }
 
+export interface Battalion {
+  id: string;
+  name: string;
+  isDeleted?: boolean;
+}
+
 export interface Company {
   id: string;
+  battalionId: string;
   name: string;
   averageScore: number;
   completionRate: number;
   rank: number;
   fillingsCount: number;
   successRate: number;
+  isDeleted?: boolean;
 }
 
 export interface LeaderboardEntry {

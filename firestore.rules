@@ -45,6 +45,11 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    match /battalions/{battalionId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
     // User progress
     match /userProgress/{userId} {
       allow read, write: if isSignedIn() && request.auth.uid == userId;

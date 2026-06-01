@@ -23,24 +23,38 @@ export const useStatistics = (): StatisticsData => {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        // 1. Fetch all companies
+        // 1. Fetch all battalions
+        const battalionsSnap = await getDocs(collection(db, 'battalions'));
+        const battalionsMap: Record<string, string> = {};
+        battalionsSnap.forEach(doc => {
+          const data = doc.data();
+          if (!data.isDeleted) {
+            battalionsMap[doc.id] = data.name;
+          }
+        });
+
+        // 2. Fetch all companies
         const companiesSnap = await getDocs(collection(db, 'companies'));
         const companiesMap: Record<string, string> = {}; // id -> name
         const companyStatsMap: Record<string, CompanyStats> = {};
 
         companiesSnap.forEach(doc => {
           const data = doc.data();
-          companiesMap[doc.id] = data.name;
-          companyStatsMap[doc.id] = {
-            id: doc.id,
-            name: data.name,
-            averageScore: 0,
-            completionRate: data.completionRate || 0,
-            rank: data.rank || 0,
-            fillingsCount: 0,
-            successRate: 0,
-            submitsCount: 0,
-          };
+          if (!data.isDeleted && data.battalionId && battalionsMap[data.battalionId]) {
+            const fullName = `גדוד ${battalionsMap[data.battalionId]} פלוגה ${data.name}`;
+            companiesMap[doc.id] = fullName;
+            companyStatsMap[doc.id] = {
+              id: doc.id,
+              battalionId: data.battalionId,
+              name: fullName,
+              averageScore: 0,
+              completionRate: data.completionRate || 0,
+              rank: data.rank || 0,
+              fillingsCount: 0,
+              successRate: 0,
+              submitsCount: 0,
+            };
+          }
         });
 
         // 2. Fetch all users to get companyId mapping

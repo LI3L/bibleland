@@ -49,10 +49,6 @@ const Explanation: React.FC = () => {
           </li>
           <li style={{ display: 'flex', gap: '8px' }}>
             <span style={{ color: 'var(--primary)', fontWeight: 900 }}>•</span>
-            <span>אם קיבלת מעל 90 – תקבל מיקודית מודפסת שניה. לאחר שבוע של למידה עצמית תקבלו לינק לנייד האישי לבוחן השני.</span>
-          </li>
-          <li style={{ display: 'flex', gap: '8px' }}>
-            <span style={{ color: 'var(--primary)', fontWeight: 900 }}>•</span>
             <span>לאחר הבוחן השני ייבחר נציג מכל גדוד לחידון הפומבי. הנציגים שייבחרו יקבלו פרקי תנ"ך ללימוד עצמי לקראת החידון.</span>
           </li>
         </ul>

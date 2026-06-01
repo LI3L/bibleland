@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
-import { Save, Plus, X, List, MapPin, AlignRight, CheckCircle2, Trash2 } from 'lucide-react';
+import { Save, Plus, X, List, AlignRight, CheckCircle2, Trash2 } from 'lucide-react';
 import PageHeader from '../../components/PageHeader';
 import { doc, getDoc, setDoc, collection, getDocs, deleteDoc } from 'firebase/firestore';
 import { db } from '../../firebase';
@@ -29,7 +29,6 @@ const StoryEditor: React.FC = () => {
   const [limudiyaId, setLimudiyaId] = useState(defaultLimudiyaId);
   const [order, setOrder] = useState(0);
   const [glossary, setGlossary] = useState<GlossaryItem[]>([]);
-  const [mapLocation, setMapLocation] = useState({ lat: 31.5, lng: 35.0, name: '' });
   
   const [limudiyot, setLimudiyot] = useState<{id: string, title: string}[]>([]);
   const [loading, setLoading] = useState(true);
@@ -59,7 +58,6 @@ const StoryEditor: React.FC = () => {
           setInitialLimudiyaId(data.limudiyaId || '');
           setOrder(data.order || 0);
           setGlossary(data.glossary || []);
-          setMapLocation(data.mapLocation || { lat: 31.5, lng: 35.0, name: '' });
         }
       }
       setLoading(false);
@@ -97,8 +95,7 @@ const StoryEditor: React.FC = () => {
         interpretation,
         limudiyaId,
         order: Number(order),
-        glossary,
-        mapLocation
+        glossary
       };
 
       const docRef = isNew ? doc(collection(db, 'stories')) : doc(db, 'stories', id!);
@@ -248,26 +245,6 @@ const StoryEditor: React.FC = () => {
         </section>
 
 
-        {/* Location */}
-        <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-          <h3 style={{ borderBottom: '1px solid #EEE', paddingBottom: '8px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <MapPin size={18} /> מיקום במפה
-          </h3>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-            <label style={{ fontSize: '0.8rem', fontWeight: 800 }}>שם המקום</label>
-            <input type="text" value={mapLocation.name} onChange={(e) => setMapLocation({...mapLocation, name: e.target.value})} style={inputStyle} />
-          </div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
-             <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                <label style={{ fontSize: '0.8rem', fontWeight: 800 }}>קו רוחב (Lat)</label>
-                <input type="number" value={mapLocation.lat} onChange={(e) => setMapLocation({...mapLocation, lat: Number(e.target.value)})} style={inputStyle} />
-             </div>
-             <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                <label style={{ fontSize: '0.8rem', fontWeight: 800 }}>קו אורך (Lng)</label>
-                <input type="number" value={mapLocation.lng} onChange={(e) => setMapLocation({...mapLocation, lng: Number(e.target.value)})} style={inputStyle} />
-             </div>
-          </div>
-        </section>
 
         {/* Actions */}
         <div style={{ 

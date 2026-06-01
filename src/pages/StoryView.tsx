@@ -3,11 +3,12 @@ import { useParams } from 'react-router-dom';
 import { 
   HelpCircle, 
   MessageSquare, 
-  Map as MapIcon, 
   Headphones,
   Info,
   X,
-  Calendar
+  Calendar,
+  Plus,
+  Minus
 } from 'lucide-react';
 import PageHeader from '../components/PageHeader';
 import { useActivity } from '../hooks/useActivity';
@@ -15,7 +16,7 @@ import { doc, onSnapshot } from 'firebase/firestore';
 import { db } from '../firebase';
 import { createNikkudInsensitiveRegex, stripNikkud } from '../utils/hebrew';
 
-type TabType = 'text' | 'background' | 'glossary' | 'interpretation' | 'timeline' | 'map';
+type TabType = 'text' | 'background' | 'glossary' | 'interpretation' | 'timeline';
 
 interface GlossaryItem {
   word: string;
@@ -32,21 +33,17 @@ interface Story {
   timeline: string;
   interpretation: string;
   glossary: GlossaryItem[];
-  mapLocation: {
-    lat: number;
-    lng: number;
-    name: string;
-  };
 }
 
 const StoryView: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const { logActivity } = useActivity();
   const [activeTab, setActiveTab] = useState<TabType>('text');
-  const [hoveredWord, setHoveredWord] = useState<{ word: string; meaning: string; x: number; y: number } | null>(null);
+  const [hoveredWord, setHoveredWord] = useState<{ word: string; meaning: string; x: number; y: number; shiftX: number } | null>(null);
   const textContainerRef = useRef<HTMLDivElement>(null);
   const [story, setStory] = useState<Story | null>(null);
   const [loading, setLoading] = useState(true);
+  const [textSizeMultiplier, setTextSizeMultiplier] = useState(1);
 
   useEffect(() => {
     if (!id) return;
@@ -73,11 +70,24 @@ const StoryView: React.FC = () => {
     const containerRect = textContainerRef.current?.getBoundingClientRect();
     
     if (containerRect) {
+      const TOOLTIP_WIDTH = 280;
+      const padding = 20;
+      
+      let viewportX = rect.left + rect.width / 2;
+      let shiftX = 0;
+      
+      if (viewportX - TOOLTIP_WIDTH / 2 < padding) {
+         shiftX = padding - (viewportX - TOOLTIP_WIDTH / 2);
+      } else if (viewportX + TOOLTIP_WIDTH / 2 > window.innerWidth - padding) {
+         shiftX = (window.innerWidth - padding) - (viewportX + TOOLTIP_WIDTH / 2);
+      }
+
       setHoveredWord({
         word,
         meaning,
-        x: rect.left + rect.width / 2 - containerRect.left,
-        y: rect.top - containerRect.top - 10
+        x: viewportX - containerRect.left,
+        y: rect.top - containerRect.top - 10,
+        shiftX,
       });
     }
   }, []);
@@ -107,7 +117,6 @@ const StoryView: React.FC = () => {
     { id: 'timeline', label: 'ציר הזמן', icon: <Calendar size={18} />, color: '#DC2626', bgColor: '#FEF2F2' },
     { id: 'interpretation', label: 'פרשנות', icon: <MessageSquare size={18} />, color: '#059669', bgColor: '#F0FDF4' },
     { id: 'glossary', label: 'ביאור מילים', icon: <HelpCircle size={18} />, color: '#D97706', bgColor: '#FFFBEB' },
-    { id: 'map', label: 'מקום במפה', icon: <MapIcon size={18} />, color: '#7C3AED', bgColor: '#F5F3FF' },
   ];
 
   const renderTextWithGlossary = (text: string) => {
@@ -189,7 +198,7 @@ const StoryView: React.FC = () => {
           </button>
         </div>
         
-        <div style={{ fontSize: '1rem', lineHeight: '1.6', color: '#3A3A3C' }}>
+        <div style={{ fontSize: `${1 * textSizeMultiplier}rem`, lineHeight: '1.6', color: '#3A3A3C' }}>
           {activeTab === 'background' && story.background}
           {activeTab === 'glossary' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
@@ -203,22 +212,13 @@ const StoryView: React.FC = () => {
           )}
           {activeTab === 'interpretation' && story.interpretation}
           {activeTab === 'timeline' && story.timeline}
-          {activeTab === 'map' && (
-            <div>
-              <p>מיקום: {story.mapLocation?.name}</p>
-              <div style={{ 
-                width: '100%', height: '120px', backgroundColor: '#E5E5EA', borderRadius: 'var(--radius-md)',
-                marginTop: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center'
-              }}>תצוגת מפה (דימוי)</div>
-            </div>
-          )}
         </div>
       </div>
     );
   };
 
   return (
-    <div className="page-container">
+    <div className="page-container" style={{ paddingBottom: '100px' }}>
       <PageHeader title={story.title}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
           <button 
@@ -282,7 +282,7 @@ const StoryView: React.FC = () => {
         style={{ 
           marginTop: '24px',
           padding: '0 10px',
-          fontSize: '2rem', 
+          fontSize: `${2 * textSizeMultiplier}rem`, 
           lineHeight: '1.6', 
           textAlign: 'center',
           fontFamily: "'Assistant', sans-serif",
@@ -297,7 +297,7 @@ const StoryView: React.FC = () => {
             position: 'absolute',
             left: `${hoveredWord.x}px`,
             top: `${hoveredWord.y}px`,
-            transform: 'translate(-50%, -100%)',
+            transform: `translate(calc(-50% + ${hoveredWord.shiftX}px), -100%)`,
             backgroundColor: '#1C1C1E',
             color: 'white',
             padding: '8px 16px',
@@ -305,16 +305,20 @@ const StoryView: React.FC = () => {
             fontSize: '1rem',
             fontWeight: 600,
             zIndex: 1000,
-            whiteSpace: 'nowrap',
+            whiteSpace: 'normal',
+            width: '280px',
+            maxWidth: 'calc(100vw - 40px)',
+            wordWrap: 'break-word',
             boxShadow: '0 4px 12px rgba(0,0,0,0.2)',
-            animation: 'fadeInUp 0.2s ease'
+            animation: 'fadeInUp 0.2s ease',
+            textAlign: 'right'
           }}>
             <div style={{ fontWeight: 800, color: '#D97706', marginBottom: '2px' }}>{hoveredWord.word}</div>
             {hoveredWord.meaning}
             <div style={{ 
               position: 'absolute',
               bottom: '-6px',
-              left: '50%',
+              left: `calc(50% - ${hoveredWord.shiftX}px)`,
               transform: 'translateX(-50%)',
               width: '0',
               height: '0',
@@ -325,10 +329,9 @@ const StoryView: React.FC = () => {
           </div>
         )}
 
-        {story.text.split('...').map((part, i) => (
+        {story.text.split('...').filter(part => part.trim() !== '').map((part, i) => (
           <p key={i} style={{ marginBottom: '16px' }}>
             {renderTextWithGlossary(part)}
-            {i === 0 ? '...' : ''}
           </p>
         ))}
       </div>
@@ -339,6 +342,48 @@ const StoryView: React.FC = () => {
           to { opacity: 1; transform: translate(-50%, -100%); }
         }
       `}</style>
+
+      {/* Edge-Attached Text Size Controls */}
+      <div style={{
+        position: 'fixed',
+        bottom: '20%',
+        left: 0,
+        display: 'flex',
+        flexDirection: 'column',
+        gap: '4px',
+        backgroundColor: 'rgba(28, 28, 30, 0.85)',
+        backdropFilter: 'blur(8px)',
+        WebkitBackdropFilter: 'blur(8px)',
+        padding: '8px 4px',
+        borderTopRightRadius: '20px',
+        borderBottomRightRadius: '20px',
+        boxShadow: '4px 4px 16px rgba(0,0,0,0.15)',
+        zIndex: 900,
+        border: '1px solid rgba(255,255,255,0.1)',
+        borderLeft: 'none'
+      }}>
+        <button 
+          onClick={() => setTextSizeMultiplier(m => Math.min(m + 0.15, 2.5))}
+          style={{ width: '40px', height: '40px', borderRadius: '16px', backgroundColor: 'transparent', color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', border: 'none', cursor: 'pointer', transition: 'background-color 0.2s' }}
+          onMouseDown={(e) => e.currentTarget.style.backgroundColor = 'rgba(255,255,255,0.15)'}
+          onMouseUp={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
+          onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
+          aria-label="הגדל טקסט"
+        >
+          <Plus size={22} strokeWidth={2.5} />
+        </button>
+        <div style={{ height: '1px', width: '24px', backgroundColor: 'rgba(255,255,255,0.15)', margin: '0 auto' }} />
+        <button 
+          onClick={() => setTextSizeMultiplier(m => Math.max(m - 0.15, 0.6))}
+          style={{ width: '40px', height: '40px', borderRadius: '16px', backgroundColor: 'transparent', color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', border: 'none', cursor: 'pointer', transition: 'background-color 0.2s' }}
+          onMouseDown={(e) => e.currentTarget.style.backgroundColor = 'rgba(255,255,255,0.15)'}
+          onMouseUp={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
+          onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
+          aria-label="הקטן טקסט"
+        >
+          <Minus size={22} strokeWidth={2.5} />
+        </button>
+      </div>
     </div>
   );
 };

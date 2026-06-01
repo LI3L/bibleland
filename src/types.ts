@@ -26,7 +26,6 @@ export interface Story {
   background: string;
   timeline: string;
   interpretation: string;
-  mapLocation: { lat: number; lng: number; name: string };
   audioUrl?: string;
   isCompleted?: boolean;
 }

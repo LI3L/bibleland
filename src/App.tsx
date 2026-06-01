@@ -1,5 +1,15 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+
+const ScrollToTop = () => {
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
+
+  return null;
+};
 import Header from './components/Header';
 import Home from './pages/Home';
 import Explanation from './pages/Explanation';
@@ -86,6 +96,7 @@ const App: React.FC = () => {
     <AuthProvider>
       <UserProgressProvider>
         <Router>
+          <ScrollToTop />
           <Routes>
             {/* ... routes ... */}
             <Route path="/login" element={<Login />} />

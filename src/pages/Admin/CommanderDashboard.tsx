@@ -3,7 +3,8 @@ import { collection, getDocs, query, orderBy } from 'firebase/firestore';
 import { db } from '../../firebase';
 import PageHeader from '../../components/PageHeader';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
-import { Users, CheckCircle, TrendingUp, Award } from 'lucide-react';
+import { Users, CheckCircle, TrendingUp, Award, Download } from 'lucide-react';
+import * as XLSX from 'xlsx';
 
 interface Unit {
   id: string;
@@ -24,7 +25,7 @@ interface Submission {
 
 const CommanderDashboard: React.FC = () => {
   const [units, setUnits] = useState<Unit[]>([]);
-  const [selectedUnitId, setSelectedUnitId] = useState<string>('');
+  const [selectedUnitId, setSelectedUnitId] = useState<string>('all');
   const [submissions, setSubmissions] = useState<Submission[]>([]);
   const [usersMap, setUsersMap] = useState<Record<string, { name: string, battalionId: string, companyId: string }>>({});
   const [loading, setLoading] = useState(true);
@@ -87,10 +88,6 @@ const CommanderDashboard: React.FC = () => {
           };
         });
         setSubmissions(subs);
-
-        if (batList.length > 0) {
-          setSelectedUnitId(batList[0].id);
-        }
       } catch (err) {
         console.error('Error fetching dashboard data:', err);
       } finally {
@@ -151,6 +148,80 @@ const CommanderDashboard: React.FC = () => {
     return { totalSubmissions, successRate, avgScore, totalUsers, chartData, topUsers };
   }, [selectedUnit, submissions, usersMap]);
 
+  const globalStats = useMemo(() => {
+    if (selectedUnitId !== 'all') return null;
+
+    const batStats: Record<string, { name: string, count: number }> = {};
+    const compStats: Record<string, { name: string, battalionName: string, count: number }> = {};
+
+    units.filter(u => u.type === 'battalion').forEach(b => {
+      batStats[b.id] = { name: b.name, count: 0 };
+    });
+
+    units.filter(u => u.type === 'company').forEach(c => {
+      const batName = units.find(b => b.id === c.battalionId)?.name || 'ללא גדוד';
+      compStats[c.id] = { name: c.name, battalionName: batName, count: 0 };
+    });
+
+    Object.values(usersMap).forEach(u => {
+      if (u.battalionId && batStats[u.battalionId]) {
+        batStats[u.battalionId].count += 1;
+      }
+      if (u.companyId && compStats[u.companyId]) {
+        compStats[u.companyId].count += 1;
+      }
+    });
+
+    return {
+      battalions: Object.values(batStats).sort((a, b) => b.count - a.count),
+      companies: Object.values(compStats).sort((a, b) => b.count - a.count),
+      totalUsers: Object.keys(usersMap).length
+    };
+  }, [selectedUnitId, units, usersMap]);
+
+  const exportToExcel = () => {
+    if (!globalStats) return;
+    const workbook = XLSX.utils.book_new();
+
+    // Sheet 1: All Users
+    const usersData = Object.values(usersMap).map((u) => {
+      const batName = units.find(un => un.id === u.battalionId)?.name || '';
+      const compName = units.find(un => un.id === u.companyId)?.name || '';
+      return {
+        'שם משתמש': u.name,
+        'גדוד': batName,
+        'פלוגה': compName
+      };
+    });
+    const wsUsers = XLSX.utils.json_to_sheet(usersData);
+    XLSX.utils.book_append_sheet(workbook, wsUsers, "משתמשים");
+
+    // Sheet 2: Battalion Stats
+    const batData = globalStats.battalions.map(b => ({
+      'גדוד': b.name,
+      'רשומים': b.count
+    }));
+    const wsBat = XLSX.utils.json_to_sheet(batData);
+    XLSX.utils.book_append_sheet(workbook, wsBat, "סיכום גדודים");
+
+    // Sheet 3: Company Stats
+    const compData = globalStats.companies.map(c => ({
+      'פלוגה': c.name,
+      'גדוד שיוך': c.battalionName,
+      'רשומים': c.count
+    }));
+    const wsComp = XLSX.utils.json_to_sheet(compData);
+    XLSX.utils.book_append_sheet(workbook, wsComp, "סיכום פלוגות");
+
+    // Fix RTL direction for all sheets
+    [wsUsers, wsBat, wsComp].forEach(ws => {
+      if (!ws['!views']) ws['!views'] = [];
+      ws['!views'].push({ rightToLeft: true });
+    });
+
+    XLSX.writeFile(workbook, "סטטיסטיקות_רישום_ארץ_התנך.xlsx");
+  };
+
   if (loading) {
     return (
       <div className="page-container" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '60vh' }}>
@@ -172,6 +243,7 @@ const CommanderDashboard: React.FC = () => {
           className="auth-input"
           style={{ width: '100%', maxWidth: '400px', cursor: 'pointer' }}
         >
+          <option value="all">כלל צה״ל (כל היחידות)</option>
           <optgroup label="גדודים">
             {units.filter(u => u.type === 'battalion').map(u => (
               <option key={u.id} value={u.id}>{u.name}</option>
@@ -188,7 +260,65 @@ const CommanderDashboard: React.FC = () => {
         </select>
       </div>
 
-      {dashboardData && (
+      {selectedUnitId === 'all' && globalStats && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', backgroundColor: '#F8F9FA', padding: '16px 24px', borderRadius: '16px' }}>
+            <div>
+              <h2 style={{ fontSize: '1.25rem', fontWeight: 900, margin: 0, color: '#1C1C1E' }}>סטטיסטיקות רישום</h2>
+              <p style={{ margin: 0, color: '#8E8E93', fontSize: '0.9rem', marginTop: '4px' }}>סה״כ רשומים במערכת: <span style={{ fontWeight: 800, color: '#007AFF' }}>{globalStats.totalUsers}</span></p>
+            </div>
+            <button 
+              onClick={exportToExcel}
+              style={{
+                display: 'flex', alignItems: 'center', gap: '8px',
+                padding: '10px 16px',
+                borderRadius: '8px',
+                border: 'none',
+                backgroundColor: '#34C759',
+                color: '#FFFFFF',
+                fontWeight: 800,
+                fontSize: '0.9rem',
+                cursor: 'pointer',
+                boxShadow: '0 2px 8px rgba(52, 199, 89, 0.3)'
+              }}
+            >
+              <Download size={18} />
+              ייצא נתונים לאקסל
+            </button>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px' }}>
+            <div className="card" style={{ padding: '20px' }}>
+              <h3 style={{ fontSize: '1.1rem', fontWeight: 800, borderBottom: '2px solid #F2F2F7', paddingBottom: '12px', marginBottom: '16px' }}>חלוקה לפי גדודים</h3>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                {globalStats.battalions.map(b => (
+                  <div key={b.name} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span style={{ fontWeight: 700 }}>{b.name}</span>
+                    <span style={{ backgroundColor: '#F2F2F7', padding: '4px 12px', borderRadius: '12px', fontWeight: 800, color: '#007AFF' }}>{b.count}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="card" style={{ padding: '20px' }}>
+              <h3 style={{ fontSize: '1.1rem', fontWeight: 800, borderBottom: '2px solid #F2F2F7', paddingBottom: '12px', marginBottom: '16px' }}>חלוקה לפי פלוגות</h3>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', maxHeight: '400px', overflowY: 'auto', paddingRight: '8px' }}>
+                {globalStats.companies.map(c => (
+                  <div key={c.name} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #F2F2F7', paddingBottom: '8px' }}>
+                    <div style={{ display: 'flex', flexDirection: 'column' }}>
+                      <span style={{ fontWeight: 700 }}>{c.name}</span>
+                      <span style={{ fontSize: '0.75rem', color: '#8E8E93' }}>{c.battalionName}</span>
+                    </div>
+                    <span style={{ backgroundColor: '#F2F2F7', padding: '4px 12px', borderRadius: '12px', fontWeight: 800, color: '#007AFF' }}>{c.count}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {selectedUnitId !== 'all' && dashboardData && (
         <>
           {/* KPIs */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '16px' }}>

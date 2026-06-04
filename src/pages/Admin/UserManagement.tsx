@@ -1,8 +1,15 @@
 import React, { useState, useEffect } from 'react';
-import { collection, query, orderBy, onSnapshot, doc, updateDoc } from 'firebase/firestore';
+import { collection, query, orderBy, onSnapshot, doc, updateDoc, getDocs } from 'firebase/firestore';
 import { db } from '../../firebase';
 import { Search, User as UserIcon, Clock, ChevronDown, ChevronUp, Check } from 'lucide-react';
 import PageHeader from '../../components/PageHeader';
+
+interface Unit {
+  id: string;
+  name: string;
+  type: 'battalion' | 'company';
+  battalionId?: string;
+}
 
 interface UserProfile {
   uid: string;
@@ -12,15 +19,38 @@ interface UserProfile {
   lastLogin: any;
   firstLogin: any;
   role: 'user' | 'admin' | 'editor';
+  battalionId?: string;
+  companyId?: string;
+  companyName?: string;
 }
 
 const UserManagement: React.FC = () => {
   const [users, setUsers] = useState<UserProfile[]>([]);
+  const [units, setUnits] = useState<Unit[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
+  const [selectedUnitId, setSelectedUnitId] = useState<string>('all');
   const [loading, setLoading] = useState(true);
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
 
   useEffect(() => {
+    // Fetch units
+    const fetchUnits = async () => {
+      const batSnap = await getDocs(collection(db, 'battalions'));
+      const batList: Unit[] = [];
+      batSnap.forEach(d => {
+        if (!d.data().isDeleted) batList.push({ id: d.id, name: `גדוד ${d.data().name}`, type: 'battalion' });
+      });
+
+      const compSnap = await getDocs(collection(db, 'companies'));
+      const compList: Unit[] = [];
+      compSnap.forEach(d => {
+        if (!d.data().isDeleted) compList.push({ id: d.id, name: `פלוגה ${d.data().name}`, type: 'company', battalionId: d.data().battalionId });
+      });
+
+      setUnits([...batList, ...compList]);
+    };
+    fetchUnits();
+
     const q = query(collection(db, 'users'), orderBy('lastLogin', 'desc'));
     const unsubscribe = onSnapshot(q, (snapshot) => {
       const usersData = snapshot.docs.map(doc => ({
@@ -55,41 +85,101 @@ const UserManagement: React.FC = () => {
     }
   };
 
-  const filteredUsers = users.filter(user => 
-    user.fullName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    user.email?.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const filteredUsers = users.filter(user => {
+    const matchesSearch = user.fullName?.toLowerCase().includes(searchTerm.toLowerCase()) || user.email?.toLowerCase().includes(searchTerm.toLowerCase());
+    
+    let matchesUnit = true;
+    if (selectedUnitId !== 'all') {
+      const selectedUnit = units.find(u => u.id === selectedUnitId);
+      if (selectedUnit) {
+        if (selectedUnit.type === 'battalion') {
+          matchesUnit = user.battalionId === selectedUnit.id;
+        } else {
+          matchesUnit = user.companyId === selectedUnit.id;
+        }
+      }
+    }
+    
+    return matchesSearch && matchesUnit;
+  });
 
   return (
     <div className="page-container">
       <PageHeader title="ניהול משתמשים" />
       
-      <div style={{ position: 'relative', marginBottom: '24px' }}>
-        <div style={{ 
-          position: 'absolute', 
-          right: '16px', 
-          top: '50%', 
-          transform: 'translateY(-50%)',
-          color: '#8E8E93'
-        }}>
-          <div style={{ transform: 'scaleX(-1)' }}><Search size={20} /></div>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', marginBottom: '24px' }}>
+        <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
+          <div style={{ position: 'relative', flex: 1 }}>
+            <div style={{ 
+              position: 'absolute', 
+              right: '16px', 
+              top: '50%', 
+              transform: 'translateY(-50%)',
+              color: '#8E8E93'
+            }}>
+              <div style={{ transform: 'scaleX(-1)' }}><Search size={20} /></div>
+            </div>
+            <input 
+              type="text" 
+              placeholder="חיפוש לפי שם או אימייל..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              style={{
+                width: '100%',
+                padding: '16px 48px 16px 16px',
+                borderRadius: '16px',
+                border: '1px solid #E5E5EA',
+                fontSize: '1rem',
+                outline: 'none',
+                boxSizing: 'border-box',
+                textAlign: 'right'
+              }}
+            />
+          </div>
+
+          <select
+            value={selectedUnitId}
+            onChange={(e) => setSelectedUnitId(e.target.value)}
+            style={{
+              padding: '16px',
+              borderRadius: '16px',
+              border: '1px solid #E5E5EA',
+              fontSize: '1rem',
+              outline: 'none',
+              backgroundColor: 'white',
+              cursor: 'pointer',
+              minWidth: '200px'
+            }}
+          >
+            <option value="all">כל המשתמשים</option>
+            <optgroup label="גדודים">
+              {units.filter(u => u.type === 'battalion').map(u => (
+                <option key={u.id} value={u.id}>{u.name}</option>
+              ))}
+            </optgroup>
+            <optgroup label="פלוגות">
+              {units.filter(u => u.type === 'company').map(u => {
+                const bat = units.find(b => b.id === u.battalionId);
+                return (
+                  <option key={u.id} value={u.id}>{u.name} {bat ? `(${bat.name})` : ''}</option>
+                );
+              })}
+            </optgroup>
+          </select>
         </div>
-        <input 
-          type="text" 
-          placeholder="חיפוש לפי שם או אימייל..."
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-          style={{
-            width: '100%',
-            padding: '16px 48px 16px 16px',
-            borderRadius: '16px',
-            border: '1px solid #E5E5EA',
-            fontSize: '1rem',
-            outline: 'none',
-            boxSizing: 'border-box',
-            textAlign: 'right'
-          }}
-        />
+        
+        <div style={{ 
+          fontSize: '1.1rem', 
+          fontWeight: 800, 
+          color: '#1C1C1E',
+          backgroundColor: '#F2F2F7',
+          padding: '12px 16px',
+          borderRadius: '12px',
+          display: 'inline-block',
+          alignSelf: 'flex-start'
+        }}>
+          סה״כ מציג: {filteredUsers.length} משתמשים {selectedUnitId === 'all' ? '(מתוך כולם)' : ''}
+        </div>
       </div>
 
       {loading ? (

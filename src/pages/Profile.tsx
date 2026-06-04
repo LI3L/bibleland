@@ -108,6 +108,7 @@ const Profile: React.FC = () => {
             <img 
               src={profile.photoURL || 'https://via.placeholder.com/100'} 
               alt={profile.fullName || ''} 
+              referrerPolicy="no-referrer"
               style={{ width: '100px', height: '100px', borderRadius: '50%', border: '4px solid #FEF9F3' }}
             />
             <div style={{ 

@@ -1,8 +1,9 @@
 import React from 'react';
 import type { Company } from '../types';
+import type { BattalionStats } from '../hooks/useStatistics';
 
 interface ProgressGraphProps {
-  companies: Company[];
+  companies: (Company | BattalionStats)[];
 }
 
 const ProgressGraph: React.FC<ProgressGraphProps> = ({ companies }) => {

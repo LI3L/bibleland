@@ -117,6 +117,7 @@ const UserManagement: React.FC = () => {
                     <img 
                       src={user.photoURL} 
                       alt={user.fullName} 
+                      referrerPolicy="no-referrer"
                       onError={(e) => {
                         e.currentTarget.onerror = null;
                         e.currentTarget.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(user.fullName)}&background=F2F2F7&color=8E8E93`;

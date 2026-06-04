@@ -1,12 +1,14 @@
 import React from 'react';
 import { Crown } from 'lucide-react';
 import type { Company } from '../types';
+import type { BattalionStats } from '../hooks/useStatistics';
 
 interface CompanyCrownProps {
-  company: Company;
+  company: Company | BattalionStats;
+  title?: string;
 }
 
-const CompanyCrown: React.FC<CompanyCrownProps> = ({ company }) => {
+const CompanyCrown: React.FC<CompanyCrownProps> = ({ company, title = "הפלוגה המובילה" }) => {
   return (
     <div className="card" style={{
       background: 'linear-gradient(135deg, #FFD700 0%, #FFA500 100%)',
@@ -47,7 +49,7 @@ const CompanyCrown: React.FC<CompanyCrownProps> = ({ company }) => {
 
       <div style={{ textAlign: 'center' }}>
         <h2 style={{ fontSize: '1.75rem', fontWeight: 900, textShadow: '0 2px 4px rgba(0,0,0,0.2)' }}>
-          הפלוגה המובילה
+          {title}
         </h2>
         <p style={{ fontSize: '2.5rem', fontWeight: 900, margin: '8px 0' }}>
           {company.name}

@@ -2,7 +2,7 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import PageHeader from '../../components/PageHeader';
 import { useAuth } from '../../context/AuthContext';
-import { Users, Database, ChevronLeft, FileSpreadsheet } from 'lucide-react';
+import { Users, Database, ChevronLeft, FileSpreadsheet, BarChart3 } from 'lucide-react';
 
 const AdminDashboard: React.FC = () => {
   const { isAdmin } = useAuth();
@@ -40,6 +40,36 @@ const AdminDashboard: React.FC = () => {
           </div>
           <div style={{ flex: 1 }}>
             <h2 style={{ fontSize: '1.1rem', fontWeight: 800, margin: 0 }}>ניהול פלוגות</h2>
+          </div>
+          <ChevronLeft size={20} color="#D1D1D6" />
+        </div>
+
+        <div 
+          onClick={() => navigate('/admin/commanders')}
+          className="card"
+          style={{ 
+            display: 'flex', 
+            alignItems: 'center', 
+            gap: '16px', 
+            padding: '16px 20px', 
+            cursor: 'pointer',
+            border: '1px solid #F2F2F7',
+            backgroundColor: '#FFFFFF',
+            boxShadow: 'var(--shadow-subtle)'
+          }}
+        >
+          <div style={{ 
+            backgroundColor: '#F3E8FF', 
+            color: '#A855F7', 
+            padding: '10px', 
+            borderRadius: '12px', 
+            display: 'flex'
+          }}>
+            <BarChart3 size={24} />
+          </div>
+          <div style={{ flex: 1 }}>
+            <h2 style={{ fontSize: '1.1rem', fontWeight: 800, margin: 0 }}>דשבורד מפקדים</h2>
+            <p style={{ fontSize: '0.85rem', color: '#8E8E93', margin: 0 }}>מעקב ביצועים וציונים לפי יחידות</p>
           </div>
           <ChevronLeft size={20} color="#D1D1D6" />
         </div>

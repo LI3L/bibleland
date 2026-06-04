@@ -7,8 +7,19 @@ interface CompanyStats extends Company {
   submitsCount: number;
 }
 
+export interface BattalionStats {
+  id: string;
+  name: string;
+  averageScore: number;
+  successRate: number;
+  submitsCount: number;
+  fillingsCount: number;
+  rank: number;
+}
+
 interface StatisticsData {
   companies: CompanyStats[];
+  battalions: BattalionStats[];
   leaderboard: LeaderboardEntry[];
   loading: boolean;
   error: string | null;
@@ -16,6 +27,7 @@ interface StatisticsData {
 
 export const useStatistics = (): StatisticsData => {
   const [companies, setCompanies] = useState<CompanyStats[]>([]);
+  const [battalions, setBattalions] = useState<BattalionStats[]>([]);
   const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -26,10 +38,21 @@ export const useStatistics = (): StatisticsData => {
         // 1. Fetch all battalions
         const battalionsSnap = await getDocs(collection(db, 'battalions'));
         const battalionsMap: Record<string, string> = {};
+        const battalionStatsMap: Record<string, BattalionStats> = {};
+        
         battalionsSnap.forEach(doc => {
           const data = doc.data();
           if (!data.isDeleted) {
             battalionsMap[doc.id] = data.name;
+            battalionStatsMap[doc.id] = {
+              id: doc.id,
+              name: `גדוד ${data.name}`,
+              averageScore: 0,
+              successRate: 0,
+              submitsCount: 0,
+              fillingsCount: 0,
+              rank: 0,
+            };
           }
         });
 
@@ -100,6 +123,11 @@ export const useStatistics = (): StatisticsData => {
         const companySubmitCounts: Record<string, number> = {};
         const companySuccess: Record<string, number> = {};
 
+        // Aggregate battalion stats
+        const battalionScoreSums: Record<string, number> = {};
+        const battalionSubmitCounts: Record<string, number> = {};
+        const battalionSuccess: Record<string, number> = {};
+
         submissionsSnap.forEach(doc => {
           const data = doc.data();
           const userId: string = data.userId;
@@ -120,6 +148,16 @@ export const useStatistics = (): StatisticsData => {
             companySubmitCounts[effectiveCompanyId] = (companySubmitCounts[effectiveCompanyId] || 0) + 1;
             if (score >= 60) {
               companySuccess[effectiveCompanyId] = (companySuccess[effectiveCompanyId] || 0) + 1;
+            }
+          }
+
+          // Aggregate battalion data
+          const bId = data.battalionId;
+          if (bId && battalionStatsMap[bId]) {
+            battalionScoreSums[bId] = (battalionScoreSums[bId] || 0) + score;
+            battalionSubmitCounts[bId] = (battalionSubmitCounts[bId] || 0) + 1;
+            if (score >= 60) {
+              battalionSuccess[bId] = (battalionSuccess[bId] || 0) + 1;
             }
           }
 
@@ -150,6 +188,20 @@ export const useStatistics = (): StatisticsData => {
           };
         }).sort((a, b) => b.averageScore - a.averageScore);
 
+        // Build final battalion stats
+        const finalBattalions: BattalionStats[] = Object.values(battalionStatsMap).map(b => {
+          const count = battalionSubmitCounts[b.id] || 0;
+          const scoreSum = battalionScoreSums[b.id] || 0;
+          const successCount = battalionSuccess[b.id] || 0;
+          return {
+            ...b,
+            submitsCount: count,
+            fillingsCount: count,
+            averageScore: count > 0 ? Math.round(scoreSum / count) : 0,
+            successRate: count > 0 ? Math.round((successCount / count) * 100) : 0,
+          };
+        }).sort((a, b) => b.averageScore - a.averageScore);
+
         // Build leaderboard: top 10 users by best score
         const topUsers: LeaderboardEntry[] = Object.values(bestPerUser)
           .sort((a, b) => b.score - a.score || a.timeTaken - b.timeTaken)
@@ -164,6 +216,7 @@ export const useStatistics = (): StatisticsData => {
           }));
 
         setCompanies(finalCompanies);
+        setBattalions(finalBattalions);
         setLeaderboard(topUsers);
       } catch (err) {
         console.error('Error fetching statistics:', err);
@@ -176,7 +229,7 @@ export const useStatistics = (): StatisticsData => {
     fetchData();
   }, []);
 
-  return { companies, leaderboard, loading, error };
+  return { companies, battalions, leaderboard, loading, error };
 };
 
 function formatTime(seconds: number): string {

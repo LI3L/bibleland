@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import PageHeader from '../components/PageHeader';
 import CompanyCrown from '../components/CompanyCrown';
 import ProgressGraph from '../components/ProgressGraph';
@@ -6,7 +6,8 @@ import Leaderboard from '../components/Leaderboard';
 import { useStatistics } from '../hooks/useStatistics';
 
 const Progress: React.FC = () => {
-  const { companies, leaderboard, loading, error } = useStatistics();
+  const { companies, battalions, leaderboard, loading, error } = useStatistics();
+  const [viewMode, setViewMode] = useState<'companies' | 'battalions'>('companies');
 
   if (loading) {
     return (
@@ -32,23 +33,54 @@ const Progress: React.FC = () => {
     );
   }
 
-  const leader = companies[0];
+  const activeList = viewMode === 'companies' ? companies : battalions;
+  const leader = activeList[0];
 
   return (
     <div className="page-container" style={{ paddingBottom: '40px', display: 'flex', flexDirection: 'column', gap: '24px' }}>
       <PageHeader title="לוח הישגים" />
 
+      {/* View Mode Toggle */}
+      <div style={{ display: 'flex', gap: '8px', backgroundColor: '#F2F2F7', padding: '4px', borderRadius: '12px' }}>
+        <button
+          onClick={() => setViewMode('companies')}
+          style={{
+            flex: 1, padding: '12px', border: 'none', borderRadius: '8px',
+            backgroundColor: viewMode === 'companies' ? '#FFFFFF' : 'transparent',
+            boxShadow: viewMode === 'companies' ? 'var(--shadow-subtle)' : 'none',
+            color: viewMode === 'companies' ? '#1C1C1E' : '#8E8E93',
+            fontWeight: viewMode === 'companies' ? 800 : 700,
+            cursor: 'pointer', transition: 'all 0.2s'
+          }}
+        >
+          תחרות פלוגות
+        </button>
+        <button
+          onClick={() => setViewMode('battalions')}
+          style={{
+            flex: 1, padding: '12px', border: 'none', borderRadius: '8px',
+            backgroundColor: viewMode === 'battalions' ? '#FFFFFF' : 'transparent',
+            boxShadow: viewMode === 'battalions' ? 'var(--shadow-subtle)' : 'none',
+            color: viewMode === 'battalions' ? '#1C1C1E' : '#8E8E93',
+            fontWeight: viewMode === 'battalions' ? 800 : 700,
+            cursor: 'pointer', transition: 'all 0.2s'
+          }}
+        >
+          תחרות גדודים
+        </button>
+      </div>
+
       {/* Top Section: The Crown */}
       {leader ? (
-        <CompanyCrown company={leader} />
+        <CompanyCrown company={leader} title={viewMode === 'companies' ? "הפלוגה המובילה" : "הגדוד המוביל"} />
       ) : (
         <div className="card" style={{ padding: '32px', textAlign: 'center', color: '#8E8E93' }}>
           <p style={{ fontWeight: 700 }}>עדיין אין נתונים. היו הראשונים לסיים מבחן!</p>
         </div>
       )}
 
-      {/* Progress Graph: All Companies Submits */}
-      <ProgressGraph companies={companies} />
+      {/* Progress Graph */}
+      <ProgressGraph companies={activeList as any} />
 
       {/* Leaderboard: Top 10 Users */}
       <Leaderboard entries={leaderboard} />

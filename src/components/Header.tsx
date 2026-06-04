@@ -70,6 +70,7 @@ const Header: React.FC = () => {
               <img 
                 src={user.photoURL || ''} 
                 alt="Profile" 
+                referrerPolicy="no-referrer"
                 style={{ 
                   width: '32px', 
                   height: '32px', 

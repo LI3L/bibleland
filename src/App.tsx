@@ -27,6 +27,7 @@ import Profile from './pages/Profile';
 import AdminDashboard from './pages/admin/AdminDashboard';
 import UserManagement from './pages/admin/UserManagement';
 import ExportGrades from './pages/admin/ExportGrades';
+import CommanderDashboard from './pages/admin/CommanderDashboard';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { UserProgressProvider } from './context/UserProgressContext';
 
@@ -180,6 +181,11 @@ const App: React.FC = () => {
               <Route path="companies" element={
                 <EditorRoute>
                   <CompanyManager />
+                </EditorRoute>
+              } />
+              <Route path="commanders" element={
+                <EditorRoute>
+                  <CommanderDashboard />
                 </EditorRoute>
               } />
               <Route path="edit-limudiya/:id" element={

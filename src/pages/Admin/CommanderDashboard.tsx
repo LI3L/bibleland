@@ -1,9 +1,9 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { collection, getDocs, query, orderBy } from 'firebase/firestore';
 import { db } from '../../firebase';
 import PageHeader from '../../components/PageHeader';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
-import { Users, CheckCircle, TrendingUp, Award, Download } from 'lucide-react';
+import { Users, CheckCircle, TrendingUp, Award, Download, ChevronDown, ChevronUp } from 'lucide-react';
 import * as XLSX from 'xlsx';
 
 interface Unit {
@@ -23,9 +23,97 @@ interface Submission {
   timestamp: any;
 }
 
+const CustomDropdown = ({ 
+  value, 
+  options, 
+  onChange, 
+  placeholder = "בחר...",
+  isOpen,
+  setIsOpen
+}: { 
+  value: string;
+  options: { label: string; value: string }[];
+  onChange: (val: string) => void;
+  placeholder?: string;
+  isOpen: boolean;
+  setIsOpen: (isOpen: boolean) => void;
+}) => {
+  const selectedOption = options.find(o => o.value === value);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        setIsOpen(false);
+      }
+    };
+
+    if (isOpen) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [isOpen, setIsOpen]);
+
+  return (
+    <div ref={dropdownRef} style={{ position: 'relative', flex: '1 1 200px', maxWidth: '400px' }}>
+      <button
+        onClick={() => setIsOpen(!isOpen)}
+        style={{
+          width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+          padding: '12px 16px', borderRadius: '12px', border: '1px solid #E5E5EA',
+          backgroundColor: '#FFFFFF', cursor: 'pointer', fontSize: '1rem', color: '#1C1C1E',
+          fontFamily: 'inherit', textAlign: 'right'
+        }}
+      >
+        <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+          {selectedOption ? selectedOption.label : placeholder}
+        </span>
+        {isOpen ? <ChevronUp size={20} color="#8E8E93" style={{ flexShrink: 0 }} /> : <ChevronDown size={20} color="#8E8E93" style={{ flexShrink: 0 }} />}
+      </button>
+
+      {isOpen && (
+        <div style={{
+          position: 'absolute', top: '100%', left: 0, right: 0, marginTop: '8px',
+          backgroundColor: '#FFFFFF', borderRadius: '12px',
+          boxShadow: '0 8px 24px rgba(0,0,0,0.12)', border: '1px solid #E5E5EA',
+          zIndex: 50, maxHeight: '250px', overflowY: 'auto'
+        }}>
+          {options.map(opt => (
+            <div
+              key={opt.value}
+              onClick={() => { onChange(opt.value); setIsOpen(false); }}
+              style={{
+                padding: '12px 16px', cursor: 'pointer',
+                backgroundColor: value === opt.value ? '#F2F2F7' : '#FFFFFF',
+                borderBottom: '1px solid #F2F2F7',
+                fontWeight: value === opt.value ? 700 : 400
+              }}
+              onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = '#F2F2F7'; }}
+              onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = value === opt.value ? '#F2F2F7' : '#FFFFFF'; }}
+            >
+              {opt.label}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
+
 const CommanderDashboard: React.FC = () => {
   const [units, setUnits] = useState<Unit[]>([]);
-  const [selectedUnitId, setSelectedUnitId] = useState<string>('all');
+  const [viewMode, setViewMode] = useState<'battalion' | 'company'>('battalion');
+  const [selectedBattalionId, setSelectedBattalionId] = useState<string>('');
+  const [companyFilterBatId, setCompanyFilterBatId] = useState<string>('all');
+  const [selectedCompanyId, setSelectedCompanyId] = useState<string>('');
+  const [openDropdown, setOpenDropdown] = useState<string | null>(null);
+  
+  const selectedUnitId = viewMode === 'battalion' 
+    ? selectedBattalionId 
+    : (selectedCompanyId || (companyFilterBatId !== 'all' ? companyFilterBatId : ''));
+  
   const [submissions, setSubmissions] = useState<Submission[]>([]);
   const [usersMap, setUsersMap] = useState<Record<string, { name: string, battalionId: string, companyId: string }>>({});
   const [loading, setLoading] = useState(true);
@@ -88,6 +176,13 @@ const CommanderDashboard: React.FC = () => {
           };
         });
         setSubmissions(subs);
+
+        if (batList.length > 0) {
+          setSelectedBattalionId(batList[0].id);
+        }
+        if (compList.length > 0) {
+          setSelectedCompanyId(compList[0].id);
+        }
       } catch (err) {
         console.error('Error fetching dashboard data:', err);
       } finally {
@@ -149,8 +244,6 @@ const CommanderDashboard: React.FC = () => {
   }, [selectedUnit, submissions, usersMap]);
 
   const globalStats = useMemo(() => {
-    if (selectedUnitId !== 'all') return null;
-
     const batStats: Record<string, { name: string, count: number }> = {};
     const compStats: Record<string, { name: string, battalionName: string, count: number }> = {};
 
@@ -233,92 +326,113 @@ const CommanderDashboard: React.FC = () => {
 
   return (
     <div className="page-container" style={{ paddingBottom: '40px', display: 'flex', flexDirection: 'column', gap: '24px' }}>
-      <PageHeader title="דשבורד מפקדים" />
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
+        <PageHeader title="דשבורד מפקדים" />
+        <button 
+          onClick={exportToExcel}
+          style={{
+            display: 'flex', alignItems: 'center', gap: '8px',
+            padding: '10px 16px', borderRadius: '8px', border: 'none',
+            backgroundColor: '#34C759', color: '#FFFFFF',
+            fontWeight: 800, fontSize: '0.9rem', cursor: 'pointer',
+            boxShadow: '0 2px 8px rgba(52, 199, 89, 0.3)',
+            height: 'fit-content'
+          }}
+        >
+          <Download size={18} />
+          ייצא נתונים לאקסל
+        </button>
+      </div>
       
       <div className="card" style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
         <h3 style={{ fontSize: '1.1rem', fontWeight: 800 }}>בחר יחידה להצגה</h3>
-        <select 
-          value={selectedUnitId} 
-          onChange={(e) => setSelectedUnitId(e.target.value)}
-          className="auth-input"
-          style={{ width: '100%', maxWidth: '400px', cursor: 'pointer' }}
-        >
-          <option value="all">כלל צה״ל (כל היחידות)</option>
-          <optgroup label="גדודים">
-            {units.filter(u => u.type === 'battalion').map(u => (
-              <option key={u.id} value={u.id}>{u.name}</option>
-            ))}
-          </optgroup>
-          <optgroup label="פלוגות">
-            {units.filter(u => u.type === 'company').map(u => {
-              const bat = units.find(b => b.id === u.battalionId);
-              return (
-                <option key={u.id} value={u.id}>{u.name} {bat ? `(${bat.name})` : ''}</option>
-              );
-            })}
-          </optgroup>
-        </select>
+        
+        {/* View Mode Toggle */}
+        <div style={{ display: 'flex', gap: '8px', backgroundColor: '#F2F2F7', padding: '4px', borderRadius: '12px' }}>
+          <button
+            onClick={() => setViewMode('battalion')}
+            style={{
+              flex: 1, padding: '12px', border: 'none', borderRadius: '8px',
+              backgroundColor: viewMode === 'battalion' ? '#FFFFFF' : 'transparent',
+              boxShadow: viewMode === 'battalion' ? '0 2px 8px rgba(0,0,0,0.05)' : 'none',
+              color: viewMode === 'battalion' ? '#1C1C1E' : '#8E8E93',
+              fontWeight: viewMode === 'battalion' ? 800 : 700,
+              cursor: 'pointer', transition: 'all 0.2s'
+            }}
+          >
+            גדודים
+          </button>
+          <button
+            onClick={() => setViewMode('company')}
+            style={{
+              flex: 1, padding: '12px', border: 'none', borderRadius: '8px',
+              backgroundColor: viewMode === 'company' ? '#FFFFFF' : 'transparent',
+              boxShadow: viewMode === 'company' ? '0 2px 8px rgba(0,0,0,0.05)' : 'none',
+              color: viewMode === 'company' ? '#1C1C1E' : '#8E8E93',
+              fontWeight: viewMode === 'company' ? 800 : 700,
+              cursor: 'pointer', transition: 'all 0.2s'
+            }}
+          >
+            פלוגות
+          </button>
+        </div>
+
+        {/* Dropdowns */}
+        <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap' }}>
+          {viewMode === 'battalion' && (
+            <CustomDropdown
+              value={selectedBattalionId}
+              onChange={setSelectedBattalionId}
+              options={units.filter(u => u.type === 'battalion').map(u => ({ label: u.name, value: u.id }))}
+              placeholder="בחר גדוד..."
+              isOpen={openDropdown === 'battalion'}
+              setIsOpen={(open) => setOpenDropdown(open ? 'battalion' : null)}
+            />
+          )}
+
+          {viewMode === 'company' && (
+            <>
+              <CustomDropdown
+                value={companyFilterBatId}
+                onChange={(batId) => {
+                  setCompanyFilterBatId(batId);
+                  const comps = units.filter(u => u.type === 'company' && (batId === 'all' || u.battalionId === batId));
+                  if (comps.length > 0) setSelectedCompanyId(comps[0].id);
+                  else setSelectedCompanyId('');
+                }}
+                options={[
+                  { label: 'סנן לפי גדוד (הכל)', value: 'all' },
+                  ...units.filter(u => u.type === 'battalion').map(u => ({ label: u.name, value: u.id }))
+                ]}
+                placeholder="סנן לפי גדוד..."
+                isOpen={openDropdown === 'filterBat'}
+                setIsOpen={(open) => setOpenDropdown(open ? 'filterBat' : null)}
+              />
+
+              {units.some(u => u.type === 'company' && (companyFilterBatId === 'all' || u.battalionId === companyFilterBatId)) && (
+                <CustomDropdown
+                  value={selectedCompanyId}
+                  onChange={setSelectedCompanyId}
+                  options={(() => {
+                    const opts = units
+                      .filter(u => u.type === 'company' && (companyFilterBatId === 'all' || u.battalionId === companyFilterBatId))
+                      .map(u => {
+                        const bat = units.find(b => b.id === u.battalionId);
+                        return { label: `${u.name} ${bat ? `(${bat.name})` : ''}`, value: u.id };
+                      });
+                    return opts.length > 0 ? opts : [{ label: 'אין פלוגות תחת גדוד זה', value: '' }];
+                  })()}
+                  placeholder="בחר פלוגה..."
+                  isOpen={openDropdown === 'company'}
+                  setIsOpen={(open) => setOpenDropdown(open ? 'company' : null)}
+                />
+              )}
+            </>
+          )}
+        </div>
       </div>
 
-      {selectedUnitId === 'all' && globalStats && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', backgroundColor: '#F8F9FA', padding: '16px 24px', borderRadius: '16px' }}>
-            <div>
-              <h2 style={{ fontSize: '1.25rem', fontWeight: 900, margin: 0, color: '#1C1C1E' }}>סטטיסטיקות רישום</h2>
-              <p style={{ margin: 0, color: '#8E8E93', fontSize: '0.9rem', marginTop: '4px' }}>סה״כ רשומים במערכת: <span style={{ fontWeight: 800, color: '#007AFF' }}>{globalStats.totalUsers}</span></p>
-            </div>
-            <button 
-              onClick={exportToExcel}
-              style={{
-                display: 'flex', alignItems: 'center', gap: '8px',
-                padding: '10px 16px',
-                borderRadius: '8px',
-                border: 'none',
-                backgroundColor: '#34C759',
-                color: '#FFFFFF',
-                fontWeight: 800,
-                fontSize: '0.9rem',
-                cursor: 'pointer',
-                boxShadow: '0 2px 8px rgba(52, 199, 89, 0.3)'
-              }}
-            >
-              <Download size={18} />
-              ייצא נתונים לאקסל
-            </button>
-          </div>
-
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px' }}>
-            <div className="card" style={{ padding: '20px' }}>
-              <h3 style={{ fontSize: '1.1rem', fontWeight: 800, borderBottom: '2px solid #F2F2F7', paddingBottom: '12px', marginBottom: '16px' }}>חלוקה לפי גדודים</h3>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                {globalStats.battalions.map(b => (
-                  <div key={b.name} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span style={{ fontWeight: 700 }}>{b.name}</span>
-                    <span style={{ backgroundColor: '#F2F2F7', padding: '4px 12px', borderRadius: '12px', fontWeight: 800, color: '#007AFF' }}>{b.count}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div className="card" style={{ padding: '20px' }}>
-              <h3 style={{ fontSize: '1.1rem', fontWeight: 800, borderBottom: '2px solid #F2F2F7', paddingBottom: '12px', marginBottom: '16px' }}>חלוקה לפי פלוגות</h3>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', maxHeight: '400px', overflowY: 'auto', paddingRight: '8px' }}>
-                {globalStats.companies.map(c => (
-                  <div key={c.name} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #F2F2F7', paddingBottom: '8px' }}>
-                    <div style={{ display: 'flex', flexDirection: 'column' }}>
-                      <span style={{ fontWeight: 700 }}>{c.name}</span>
-                      <span style={{ fontSize: '0.75rem', color: '#8E8E93' }}>{c.battalionName}</span>
-                    </div>
-                    <span style={{ backgroundColor: '#F2F2F7', padding: '4px 12px', borderRadius: '12px', fontWeight: 800, color: '#007AFF' }}>{c.count}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {selectedUnitId !== 'all' && dashboardData && (
+      {selectedUnitId && dashboardData ? (
         <>
           {/* KPIs */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '16px' }}>
@@ -397,6 +511,10 @@ const CommanderDashboard: React.FC = () => {
             )}
           </div>
         </>
+      ) : (
+        <div className="card" style={{ padding: '40px', textAlign: 'center', color: '#8E8E93' }}>
+          <p style={{ fontWeight: 700, fontSize: '1.1rem' }}>אנא בחר יחידה להצגת נתונים</p>
+        </div>
       )}
     </div>
   );

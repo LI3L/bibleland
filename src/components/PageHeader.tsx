@@ -5,6 +5,7 @@ import { ArrowRight } from 'lucide-react';
 interface PageHeaderProps {
   title: string;
   backTo?: string;
+  onBack?: () => void;
   children?: React.ReactNode;
 }
 
@@ -30,12 +31,14 @@ const getLogicalBackPath = (pathname: string): string => {
   return '/';
 };
 
-const PageHeader: React.FC<PageHeaderProps> = ({ title, backTo, children }) => {
+const PageHeader: React.FC<PageHeaderProps> = ({ title, backTo, onBack, children }) => {
   const navigate = useNavigate();
   const location = useLocation();
 
   const handleBack = () => {
-    if (backTo) {
+    if (onBack) {
+      onBack();
+    } else if (backTo) {
       navigate(backTo);
     } else {
       const fallback = getLogicalBackPath(location.pathname);

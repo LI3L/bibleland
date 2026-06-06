@@ -34,6 +34,7 @@ import { UserProgressProvider } from './context/UserProgressContext';
 import TestEditor from './pages/admin/TestEditor';
 import TestView from './pages/TestView';
 import LoadingScreen from './components/LoadingScreen';
+import NavigationManager from './pages/admin/navigation/NavigationManager';
 
 const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user, profile, loading } = useAuth();
@@ -131,7 +132,7 @@ const App: React.FC = () => {
               </ProtectedRoute>
             } />
             
-            <Route path="/navigation/run/:id" element={
+            <Route path="/navigation/question/:groupId/:waypointId" element={
               <ProtectedRoute>
                 <NavigationQuestion />
               </ProtectedRoute>
@@ -207,6 +208,11 @@ const App: React.FC = () => {
                 <AdminRoute>
                   <ExportGrades />
                 </AdminRoute>
+              } />
+              <Route path="navigation" element={
+                <EditorRoute>
+                  <NavigationManager />
+                </EditorRoute>
               } />
             </Route>
           </Routes>

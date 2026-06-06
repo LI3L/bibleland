@@ -86,3 +86,79 @@ export interface TestSubmission {
   }[];
   timestamp: any; // Firestore Timestamp
 }
+
+export interface NavigationEvent {
+  id: string;
+  status: 'setup' | 'active' | 'finished';
+  name?: string;
+  routes: NavigationRoute[];
+  waypointIds: string[];
+  questionIds: string[];
+  createdAt: any;
+  finishedAt?: any;
+}
+
+export interface NavigationRoute {
+  id: string;
+  color: string;
+  colorLabel: string;
+  waypointIds: string[];
+}
+
+export interface NavigationWaypoint {
+  id: string;
+  eventId: string;
+  number: number;
+  password: string;
+}
+
+export interface NavigationQuestion {
+  id: string;
+  eventId: string;
+  text: string;
+  options: string[];
+  correctOptionIndex: number;
+}
+
+export interface NavigationGroup {
+  id: string;
+  eventId: string;
+  groupNumber: number;
+  representativeName: string;
+  battalionId?: string;
+  companyId: string;
+  companyName: string;
+  routeId: string;
+  routeName: string;
+  routeColor: string;
+  status: 'waiting' | 'running' | 'finished';
+  startTime?: any;
+  endTime?: any;
+  elapsedSeconds?: number;
+  currentWaypointIndex: number;
+  answers: {
+    waypointId: string;
+    questionId: string;
+    selectedOptionIndex: number;
+    isCorrect: boolean;
+  }[];
+  correctAnswers: number;
+  totalQuestions: number;
+  scorePercent: number;
+}
+
+export interface NavigationResult {
+  id: string;
+  eventId: string;
+  companyResults: {
+    battalionId?: string;
+    battalionName?: string;
+    companyId: string;
+    companyName: string;
+    avgTimeSeconds: number;
+    avgScorePercent: number;
+    groupCount: number;
+    finishedGroups: number;
+  }[];
+  calculatedAt: any;
+}

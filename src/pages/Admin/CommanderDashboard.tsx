@@ -104,11 +104,15 @@ const CustomDropdown = ({
 
 const CommanderDashboard: React.FC = () => {
   const [units, setUnits] = useState<Unit[]>([]);
-  const [viewMode, setViewMode] = useState<'battalion' | 'company'>('battalion');
+  const [viewMode, setViewMode] = useState<'battalion' | 'company' | 'table'>('battalion');
   const [selectedBattalionId, setSelectedBattalionId] = useState<string>('');
   const [companyFilterBatId, setCompanyFilterBatId] = useState<string>('all');
   const [selectedCompanyId, setSelectedCompanyId] = useState<string>('');
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
+
+  // Table Overview States
+  const [tableTypeFilter, setTableTypeFilter] = useState<'all' | 'battalion' | 'company'>('all');
+  const [tableSearchQuery, setTableSearchQuery] = useState('');
   
   const selectedUnitId = viewMode === 'battalion' 
     ? selectedBattalionId 
@@ -243,76 +247,81 @@ const CommanderDashboard: React.FC = () => {
     return { totalSubmissions, successRate, avgScore, totalUsers, chartData, topUsers };
   }, [selectedUnit, submissions, usersMap]);
 
-  const globalStats = useMemo(() => {
-    const batStats: Record<string, { name: string, count: number }> = {};
-    const compStats: Record<string, { name: string, battalionName: string, count: number }> = {};
 
-    units.filter(u => u.type === 'battalion').forEach(b => {
-      batStats[b.id] = { name: b.name, count: 0 };
-    });
 
-    units.filter(u => u.type === 'company').forEach(c => {
-      const batName = units.find(b => b.id === c.battalionId)?.name || 'ללא גדוד';
-      compStats[c.id] = { name: c.name, battalionName: batName, count: 0 };
-    });
+  const allUnitsStats = useMemo(() => {
+    return units.map(unit => {
+      const filteredSubs = submissions.filter(s => {
+        if (unit.type === 'battalion') {
+          return s.battalionId === unit.id;
+        }
+        return s.companyId === unit.id;
+      });
 
-    Object.values(usersMap).forEach(u => {
-      if (u.battalionId && batStats[u.battalionId]) {
-        batStats[u.battalionId].count += 1;
-      }
-      if (u.companyId && compStats[u.companyId]) {
-        compStats[u.companyId].count += 1;
-      }
-    });
+      const totalSubmissions = filteredSubs.length;
+      const passedSubs = filteredSubs.filter(s => s.score >= 60).length;
+      const successRate = totalSubmissions > 0 ? Math.round((passedSubs / totalSubmissions) * 100) : 0;
+      const avgScore = totalSubmissions > 0 ? Math.round(filteredSubs.reduce((acc, s) => acc + s.score, 0) / totalSubmissions) : 0;
 
-    return {
-      battalions: Object.values(batStats).sort((a, b) => b.count - a.count),
-      companies: Object.values(compStats).sort((a, b) => b.count - a.count),
-      totalUsers: Object.keys(usersMap).length
-    };
-  }, [selectedUnitId, units, usersMap]);
+      const usersInUnit = Object.keys(usersMap).filter(uid => {
+        if (unit.type === 'battalion') return usersMap[uid].battalionId === unit.id;
+        return usersMap[uid].companyId === unit.id;
+      });
+      const totalUsers = usersInUnit.length;
 
-  const exportToExcel = () => {
-    if (!globalStats) return;
-    const workbook = XLSX.utils.book_new();
+      const parentBattalion = unit.type === 'company' 
+        ? units.find(b => b.id === unit.battalionId)?.name || 'ללא גדוד'
+        : '-';
 
-    // Sheet 1: All Users
-    const usersData = Object.values(usersMap).map((u) => {
-      const batName = units.find(un => un.id === u.battalionId)?.name || '';
-      const compName = units.find(un => un.id === u.companyId)?.name || '';
       return {
-        'שם משתמש': u.name,
-        'גדוד': batName,
-        'פלוגה': compName
+        id: unit.id,
+        name: unit.name,
+        type: unit.type === 'battalion' ? 'גדוד' : 'פלוגה',
+        parentBattalion,
+        totalUsers,
+        totalSubmissions,
+        successRate: `${successRate}%`,
+        avgScore
       };
+    }).sort((a, b) => {
+      if (a.type !== b.type) {
+        return a.type === 'גדוד' ? -1 : 1;
+      }
+      return b.avgScore - a.avgScore;
     });
-    const wsUsers = XLSX.utils.json_to_sheet(usersData);
-    XLSX.utils.book_append_sheet(workbook, wsUsers, "משתמשים");
+  }, [units, submissions, usersMap]);
 
-    // Sheet 2: Battalion Stats
-    const batData = globalStats.battalions.map(b => ({
-      'גדוד': b.name,
-      'רשומים': b.count
-    }));
-    const wsBat = XLSX.utils.json_to_sheet(batData);
-    XLSX.utils.book_append_sheet(workbook, wsBat, "סיכום גדודים");
+  const filteredTableStats = useMemo(() => {
+    return allUnitsStats.filter(item => {
+      const matchesType = tableTypeFilter === 'all' 
+        || (tableTypeFilter === 'battalion' && item.type === 'גדוד')
+        || (tableTypeFilter === 'company' && item.type === 'פלוגה');
+      
+      const matchesSearch = item.name.includes(tableSearchQuery) 
+        || item.parentBattalion.includes(tableSearchQuery);
 
-    // Sheet 3: Company Stats
-    const compData = globalStats.companies.map(c => ({
-      'פלוגה': c.name,
-      'גדוד שיוך': c.battalionName,
-      'רשומים': c.count
-    }));
-    const wsComp = XLSX.utils.json_to_sheet(compData);
-    XLSX.utils.book_append_sheet(workbook, wsComp, "סיכום פלוגות");
-
-    // Fix RTL direction for all sheets
-    [wsUsers, wsBat, wsComp].forEach(ws => {
-      if (!ws['!views']) ws['!views'] = [];
-      ws['!views'].push({ rightToLeft: true });
+      return matchesType && matchesSearch;
     });
+  }, [allUnitsStats, tableTypeFilter, tableSearchQuery]);
 
-    XLSX.writeFile(workbook, "סטטיסטיקות_רישום_ארץ_התנך.xlsx");
+  const exportTableToExcel = () => {
+    const workbook = XLSX.utils.book_new();
+    const dataToExport = filteredTableStats.map(item => ({
+      'שם היחידה': item.name,
+      'סוג': item.type,
+      'שיוך גדודי': item.parentBattalion,
+      'רשומים במערכת': item.totalUsers,
+      'סה״כ הגשות': item.totalSubmissions,
+      'אחוז מעבר': item.successRate,
+      'ציון ממוצע': item.avgScore
+    }));
+    
+    const ws = XLSX.utils.json_to_sheet(dataToExport);
+    if (!ws['!views']) ws['!views'] = [];
+    ws['!views'].push({ rightToLeft: true });
+
+    XLSX.utils.book_append_sheet(workbook, ws, "סיכום יחידות");
+    XLSX.writeFile(workbook, "דו״ח_סיכום_יחידות_ארץ_התנך.xlsx");
   };
 
   if (loading) {
@@ -328,24 +337,10 @@ const CommanderDashboard: React.FC = () => {
     <div className="page-container" style={{ paddingBottom: '40px', display: 'flex', flexDirection: 'column', gap: '24px' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
         <PageHeader title="דשבורד מפקדים" />
-        <button 
-          onClick={exportToExcel}
-          style={{
-            display: 'flex', alignItems: 'center', gap: '8px',
-            padding: '10px 16px', borderRadius: '8px', border: 'none',
-            backgroundColor: '#34C759', color: '#FFFFFF',
-            fontWeight: 800, fontSize: '0.9rem', cursor: 'pointer',
-            boxShadow: '0 2px 8px rgba(52, 199, 89, 0.3)',
-            height: 'fit-content'
-          }}
-        >
-          <Download size={18} />
-          ייצא נתונים לאקסל
-        </button>
       </div>
       
       <div className="card" style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
-        <h3 style={{ fontSize: '1.1rem', fontWeight: 800 }}>בחר יחידה להצגה</h3>
+        {viewMode !== 'table' && <h3 style={{ fontSize: '1.1rem', fontWeight: 800 }}>בחר יחידה להצגה</h3>}
         
         {/* View Mode Toggle */}
         <div style={{ display: 'flex', gap: '8px', backgroundColor: '#F2F2F7', padding: '4px', borderRadius: '12px' }}>
@@ -375,64 +370,173 @@ const CommanderDashboard: React.FC = () => {
           >
             פלוגות
           </button>
+          <button
+            onClick={() => setViewMode('table')}
+            style={{
+              flex: 1, padding: '12px', border: 'none', borderRadius: '8px',
+              backgroundColor: viewMode === 'table' ? '#FFFFFF' : 'transparent',
+              boxShadow: viewMode === 'table' ? '0 2px 8px rgba(0,0,0,0.05)' : 'none',
+              color: viewMode === 'table' ? '#1C1C1E' : '#8E8E93',
+              fontWeight: viewMode === 'table' ? 800 : 700,
+              cursor: 'pointer', transition: 'all 0.2s'
+            }}
+          >
+            טבלת סיכום
+          </button>
         </div>
 
-        {/* Dropdowns */}
-        <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap' }}>
-          {viewMode === 'battalion' && (
-            <CustomDropdown
-              value={selectedBattalionId}
-              onChange={setSelectedBattalionId}
-              options={units.filter(u => u.type === 'battalion').map(u => ({ label: u.name, value: u.id }))}
-              placeholder="בחר גדוד..."
-              isOpen={openDropdown === 'battalion'}
-              setIsOpen={(open) => setOpenDropdown(open ? 'battalion' : null)}
-            />
-          )}
-
-          {viewMode === 'company' && (
-            <>
+        {/* Dropdowns or Table Filters */}
+        {viewMode !== 'table' ? (
+          <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap' }}>
+            {viewMode === 'battalion' && (
               <CustomDropdown
-                value={companyFilterBatId}
-                onChange={(batId) => {
-                  setCompanyFilterBatId(batId);
-                  const comps = units.filter(u => u.type === 'company' && (batId === 'all' || u.battalionId === batId));
-                  if (comps.length > 0) setSelectedCompanyId(comps[0].id);
-                  else setSelectedCompanyId('');
-                }}
-                options={[
-                  { label: 'סנן לפי גדוד (הכל)', value: 'all' },
-                  ...units.filter(u => u.type === 'battalion').map(u => ({ label: u.name, value: u.id }))
-                ]}
-                placeholder="סנן לפי גדוד..."
-                isOpen={openDropdown === 'filterBat'}
-                setIsOpen={(open) => setOpenDropdown(open ? 'filterBat' : null)}
+                value={selectedBattalionId}
+                onChange={setSelectedBattalionId}
+                options={units.filter(u => u.type === 'battalion').map(u => ({ label: u.name, value: u.id }))}
+                placeholder="בחר גדוד..."
+                isOpen={openDropdown === 'battalion'}
+                setIsOpen={(open) => setOpenDropdown(open ? 'battalion' : null)}
               />
+            )}
 
-              {units.some(u => u.type === 'company' && (companyFilterBatId === 'all' || u.battalionId === companyFilterBatId)) && (
+            {viewMode === 'company' && (
+              <>
                 <CustomDropdown
-                  value={selectedCompanyId}
-                  onChange={setSelectedCompanyId}
-                  options={(() => {
-                    const opts = units
-                      .filter(u => u.type === 'company' && (companyFilterBatId === 'all' || u.battalionId === companyFilterBatId))
-                      .map(u => {
-                        const bat = units.find(b => b.id === u.battalionId);
-                        return { label: `${u.name} ${bat ? `(${bat.name})` : ''}`, value: u.id };
-                      });
-                    return opts.length > 0 ? opts : [{ label: 'אין פלוגות תחת גדוד זה', value: '' }];
-                  })()}
-                  placeholder="בחר פלוגה..."
-                  isOpen={openDropdown === 'company'}
-                  setIsOpen={(open) => setOpenDropdown(open ? 'company' : null)}
+                  value={companyFilterBatId}
+                  onChange={(batId) => {
+                    setCompanyFilterBatId(batId);
+                    const comps = units.filter(u => u.type === 'company' && (batId === 'all' || u.battalionId === batId));
+                    if (comps.length > 0) setSelectedCompanyId(comps[0].id);
+                    else setSelectedCompanyId('');
+                  }}
+                  options={[
+                    { label: 'סנן לפי גדוד (הכל)', value: 'all' },
+                    ...units.filter(u => u.type === 'battalion').map(u => ({ label: u.name, value: u.id }))
+                  ]}
+                  placeholder="סנן לפי גדוד..."
+                  isOpen={openDropdown === 'filterBat'}
+                  setIsOpen={(open) => setOpenDropdown(open ? 'filterBat' : null)}
                 />
-              )}
-            </>
-          )}
-        </div>
+
+                {units.some(u => u.type === 'company' && (companyFilterBatId === 'all' || u.battalionId === companyFilterBatId)) && (
+                  <CustomDropdown
+                    value={selectedCompanyId}
+                    onChange={setSelectedCompanyId}
+                    options={(() => {
+                      const opts = units
+                        .filter(u => u.type === 'company' && (companyFilterBatId === 'all' || u.battalionId === companyFilterBatId))
+                        .map(u => {
+                          const bat = units.find(b => b.id === u.battalionId);
+                          return { label: `${u.name} ${bat ? `(${bat.name})` : ''}`, value: u.id };
+                        });
+                      return opts.length > 0 ? opts : [{ label: 'אין פלוגות תחת גדוד זה', value: '' }];
+                    })()}
+                    placeholder="בחר פלוגה..."
+                    isOpen={openDropdown === 'company'}
+                    setIsOpen={(open) => setOpenDropdown(open ? 'company' : null)}
+                  />
+                )}
+              </>
+            )}
+          </div>
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+            <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' }}>
+              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', flex: 1, maxWidth: '500px' }}>
+                <input
+                  type="text"
+                  placeholder="חיפוש לפי שם יחידה..."
+                  value={tableSearchQuery}
+                  onChange={(e) => setTableSearchQuery(e.target.value)}
+                  style={{
+                    flex: 1, padding: '10px 14px', borderRadius: '10px',
+                    border: '1px solid #CBD5E1', fontSize: '0.9rem', minWidth: '180px'
+                  }}
+                />
+                <select
+                  value={tableTypeFilter}
+                  onChange={(e) => setTableTypeFilter(e.target.value as any)}
+                  style={{
+                    padding: '10px 14px', borderRadius: '10px',
+                    border: '1px solid #CBD5E1', fontSize: '0.9rem', backgroundColor: '#FFFFFF'
+                  }}
+                >
+                  <option value="all">כל היחידות</option>
+                  <option value="battalion">גדודים בלבד</option>
+                  <option value="company">פלוגות בלבד</option>
+                </select>
+              </div>
+              
+              <button
+                onClick={exportTableToExcel}
+                style={{
+                  display: 'flex', alignItems: 'center', gap: '8px',
+                  padding: '10px 16px', borderRadius: '10px', border: 'none',
+                  backgroundColor: '#059669', color: '#FFFFFF',
+                  fontWeight: 800, fontSize: '0.9rem', cursor: 'pointer',
+                  boxShadow: '0 2px 8px rgba(5, 150, 105, 0.2)'
+                }}
+              >
+                <Download size={18} />
+                ייצא טבלה לאקסל
+              </button>
+            </div>
+
+            <div style={{ overflowX: 'auto', borderRadius: '12px', border: '1px solid #E5E7EB' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'right', fontSize: '0.9rem' }}>
+                <thead>
+                  <tr style={{ backgroundColor: '#F8FAFC', borderBottom: '1px solid #E5E7EB' }}>
+                    <th style={{ padding: '12px 16px', fontWeight: 'bold', color: '#475569' }}>שם היחידה</th>
+                    <th style={{ padding: '12px 16px', fontWeight: 'bold', color: '#475569' }}>סוג</th>
+                    <th style={{ padding: '12px 16px', fontWeight: 'bold', color: '#475569' }}>שיוך גדודי</th>
+                    <th style={{ padding: '12px 16px', fontWeight: 'bold', color: '#475569' }}>רשומים</th>
+                    <th style={{ padding: '12px 16px', fontWeight: 'bold', color: '#475569' }}>הגשות</th>
+                    <th style={{ padding: '12px 16px', fontWeight: 'bold', color: '#475569' }}>אחוז מעבר</th>
+                    <th style={{ padding: '12px 16px', fontWeight: 'bold', color: '#475569' }}>ציון ממוצע</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredTableStats.length === 0 ? (
+                    <tr>
+                      <td colSpan={7} style={{ padding: '24px', textAlign: 'center', color: '#6B7280' }}>
+                        לא נמצאו יחידות המתאימות לסינון.
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredTableStats.map((item) => (
+                      <tr 
+                        key={item.id} 
+                        style={{ 
+                          borderBottom: '1px solid #E5E7EB',
+                          backgroundColor: item.type === 'גדוד' ? '#F8FAFC' : '#FFFFFF'
+                        }}
+                      >
+                        <td style={{ padding: '12px 16px', fontWeight: 'bold', color: '#1E293B' }}>{item.name}</td>
+                        <td style={{ padding: '12px 16px', color: '#475569' }}>
+                          <span style={{
+                            fontSize: '0.75rem', padding: '3px 8px', borderRadius: '100px', fontWeight: 'bold',
+                            backgroundColor: item.type === 'גדוד' ? '#EEF2FF' : '#F0FDF4',
+                            color: item.type === 'גדוד' ? '#4F46E5' : '#15803D'
+                          }}>
+                            {item.type}
+                          </span>
+                        </td>
+                        <td style={{ padding: '12px 16px', color: '#475569' }}>{item.parentBattalion}</td>
+                        <td style={{ padding: '12px 16px', color: '#1E293B', fontWeight: 600 }}>{item.totalUsers}</td>
+                        <td style={{ padding: '12px 16px', color: '#1E293B' }}>{item.totalSubmissions}</td>
+                        <td style={{ padding: '12px 16px', color: '#1E293B', fontWeight: 600 }}>{item.successRate}</td>
+                        <td style={{ padding: '12px 16px', color: item.avgScore >= 75 ? '#15803D' : '#1E293B', fontWeight: 'bold' }}>{item.avgScore}</td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
       </div>
 
-      {selectedUnitId && dashboardData ? (
+      {viewMode !== 'table' && selectedUnitId && dashboardData ? (
         <>
           {/* KPIs */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '16px' }}>

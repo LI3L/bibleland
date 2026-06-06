@@ -64,5 +64,25 @@ service cloud.firestore {
     match /testSubmissions/{submissionId} {
       allow read, write: if isSignedIn();
     }
+    // Navigation
+    match /navigationEvents/{eventId} {
+      allow read: if isSignedIn();
+      allow write: if isEditor();
+    }
+    match /navigationWaypoints/{id} {
+      allow read: if isSignedIn();
+      allow write: if isEditor();
+    }
+    match /navigationQuestions/{id} {
+      allow read: if isSignedIn();
+      allow write: if isEditor();
+    }
+    match /navigationGroups/{id} {
+      allow read, write: if isSignedIn();
+    }
+    match /navigationResults/{id} {
+      allow read: if isSignedIn();
+      allow write: if isEditor();
+    }
   }
 }

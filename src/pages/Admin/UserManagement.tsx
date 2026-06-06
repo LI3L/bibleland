@@ -1,8 +1,88 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { collection, query, orderBy, onSnapshot, doc, updateDoc, getDocs } from 'firebase/firestore';
 import { db } from '../../firebase';
-import { Search, User as UserIcon, Clock, ChevronDown, ChevronUp, Check } from 'lucide-react';
+import { Search, User as UserIcon, Clock, ChevronDown, ChevronUp, Check, Download } from 'lucide-react';
 import PageHeader from '../../components/PageHeader';
+import * as XLSX from 'xlsx';
+
+const CustomDropdown = ({ 
+  value, 
+  options, 
+  onChange, 
+  placeholder = "בחר...",
+  isOpen,
+  setIsOpen
+}: { 
+  value: string;
+  options: { label: string; value: string }[];
+  onChange: (val: string) => void;
+  placeholder?: string;
+  isOpen: boolean;
+  setIsOpen: (isOpen: boolean) => void;
+}) => {
+  const selectedOption = options.find(o => o.value === value);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        setIsOpen(false);
+      }
+    };
+
+    if (isOpen) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [isOpen, setIsOpen]);
+
+  return (
+    <div ref={dropdownRef} style={{ position: 'relative', flex: '1 1 200px', maxWidth: '400px' }}>
+      <button
+        onClick={() => setIsOpen(!isOpen)}
+        style={{
+          width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+          padding: '12px 16px', borderRadius: '12px', border: '1px solid #E5E5EA',
+          backgroundColor: '#FFFFFF', cursor: 'pointer', fontSize: '1rem', color: '#1C1C1E',
+          fontFamily: 'inherit', textAlign: 'right'
+        }}
+      >
+        <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+          {selectedOption ? selectedOption.label : placeholder}
+        </span>
+        {isOpen ? <ChevronUp size={20} color="#8E8E93" style={{ flexShrink: 0 }} /> : <ChevronDown size={20} color="#8E8E93" style={{ flexShrink: 0 }} />}
+      </button>
+
+      {isOpen && (
+        <div style={{
+          position: 'absolute', top: '100%', left: 0, right: 0, marginTop: '8px',
+          backgroundColor: '#FFFFFF', borderRadius: '12px',
+          boxShadow: '0 8px 24px rgba(0,0,0,0.12)', border: '1px solid #E5E5EA',
+          zIndex: 50, maxHeight: '250px', overflowY: 'auto'
+        }}>
+          {options.map(opt => (
+            <div
+              key={opt.value}
+              onClick={() => { onChange(opt.value); setIsOpen(false); }}
+              style={{
+                padding: '12px 16px', cursor: 'pointer',
+                backgroundColor: value === opt.value ? '#F2F2F7' : '#FFFFFF',
+                borderBottom: '1px solid #F2F2F7',
+                fontWeight: value === opt.value ? 700 : 400
+              }}
+              onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = '#F2F2F7'; }}
+              onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = value === opt.value ? '#F2F2F7' : '#FFFFFF'; }}
+            >
+              {opt.label}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
 
 interface Unit {
   id: string;
@@ -28,7 +108,9 @@ const UserManagement: React.FC = () => {
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [units, setUnits] = useState<Unit[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
-  const [selectedUnitId, setSelectedUnitId] = useState<string>('all');
+  const [selectedBattalionId, setSelectedBattalionId] = useState<string>('all');
+  const [selectedCompanyId, setSelectedCompanyId] = useState<string>('all');
+  const [openDropdown, setOpenDropdown] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
 
@@ -88,25 +170,81 @@ const UserManagement: React.FC = () => {
   const filteredUsers = users.filter(user => {
     const matchesSearch = user.fullName?.toLowerCase().includes(searchTerm.toLowerCase()) || user.email?.toLowerCase().includes(searchTerm.toLowerCase());
     
-    let matchesUnit = true;
-    if (selectedUnitId !== 'all') {
-      const selectedUnit = units.find(u => u.id === selectedUnitId);
-      if (selectedUnit) {
-        if (selectedUnit.type === 'battalion') {
-          matchesUnit = user.battalionId === selectedUnit.id;
-        } else {
-          matchesUnit = user.companyId === selectedUnit.id;
-        }
-      }
+    let matchesBattalion = true;
+    if (selectedBattalionId !== 'all') {
+      matchesBattalion = user.battalionId === selectedBattalionId;
+    }
+
+    let matchesCompany = true;
+    if (selectedCompanyId !== 'all') {
+      matchesCompany = user.companyId === selectedCompanyId;
     }
     
-    return matchesSearch && matchesUnit;
+    return matchesSearch && matchesBattalion && matchesCompany;
   });
 
+  const battalionOptions = useMemo(() => [
+    { label: 'כל הגדודים', value: 'all' },
+    ...units.filter(u => u.type === 'battalion').map(u => ({ label: u.name, value: u.id }))
+  ], [units]);
+
+  const companyOptions = useMemo(() => {
+    const baseOptions = [{ label: 'כל הפלוגות', value: 'all' }];
+    const compUnits = units.filter(u => u.type === 'company' && (selectedBattalionId === 'all' || u.battalionId === selectedBattalionId));
+    return [
+      ...baseOptions,
+      ...compUnits.map(u => {
+        const bat = units.find(b => b.id === u.battalionId);
+        return { label: `${u.name} ${bat ? `(${bat.name})` : ''}`, value: u.id };
+      })
+    ];
+  }, [units, selectedBattalionId]);
+
+  const exportUsersToExcel = () => {
+    const workbook = XLSX.utils.book_new();
+    const dataToExport = filteredUsers.map(u => {
+      const batName = units.find(un => un.id === u.battalionId && un.type === 'battalion')?.name || 'לא שויך';
+      const compName = units.find(un => un.id === u.companyId && un.type === 'company')?.name || 'לא שויך';
+      const lastLoginStr = u.lastLogin?.toDate ? u.lastLogin.toDate().toLocaleString('he-IL') : 'מעולם לא';
+      const roleStr = u.role === 'admin' ? 'מנהל' : u.role === 'editor' ? 'עורך' : 'משתמש';
+
+      return {
+        'שם מלא': u.fullName || '',
+        'אימייל': u.email || '',
+        'שיוך גדודי': batName,
+        'שיוך פלוגתי': compName,
+        'תפקיד': roleStr,
+        'חיבור אחרון': lastLoginStr
+      };
+    });
+
+    const ws = XLSX.utils.json_to_sheet(dataToExport);
+    if (!ws['!views']) ws['!views'] = [];
+    ws['!views'].push({ rightToLeft: true });
+
+    XLSX.utils.book_append_sheet(workbook, ws, "משתמשים");
+    XLSX.writeFile(workbook, "רשימת_משתמשים_ארץ_התנך.xlsx");
+  };
 
   return (
     <div className="page-container">
-      <PageHeader title="ניהול משתמשים" />
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px', marginBottom: '8px' }}>
+        <PageHeader title="ניהול משתמשים" />
+        <button 
+          onClick={exportUsersToExcel}
+          style={{
+            display: 'flex', alignItems: 'center', gap: '8px',
+            padding: '10px 16px', borderRadius: '8px', border: 'none',
+            backgroundColor: '#34C759', color: '#FFFFFF',
+            fontWeight: 800, fontSize: '0.9rem', cursor: 'pointer',
+            boxShadow: '0 2px 8px rgba(52, 199, 89, 0.3)',
+            height: 'fit-content'
+          }}
+        >
+          <Download size={18} />
+          ייצא משתמשים לאקסל
+        </button>
+      </div>
       
       <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', marginBottom: '24px' }}>
         {/* Search Row */}
@@ -139,36 +277,29 @@ const UserManagement: React.FC = () => {
         </div>
 
         {/* Filter and Count Row */}
-        <div style={{ display: 'flex', gap: '16px', alignItems: 'center', flexWrap: 'wrap' }}>
-          <select
-            value={selectedUnitId}
-            onChange={(e) => setSelectedUnitId(e.target.value)}
-            style={{
-              padding: '12px 16px',
-              borderRadius: '12px',
-              border: '1px solid #E5E5EA',
-              fontSize: '1rem',
-              outline: 'none',
-              backgroundColor: 'white',
-              cursor: 'pointer',
-              flex: '1 1 200px'
-            }}
-          >
-            <option value="all">כל המשתמשים</option>
-            <optgroup label="גדודים">
-              {units.filter(u => u.type === 'battalion').map(u => (
-                <option key={u.id} value={u.id}>{u.name}</option>
-              ))}
-            </optgroup>
-            <optgroup label="פלוגות">
-              {units.filter(u => u.type === 'company').map(u => {
-                const bat = units.find(b => b.id === u.battalionId);
-                return (
-                  <option key={u.id} value={u.id}>{u.name} {bat ? `(${bat.name})` : ''}</option>
-                );
-              })}
-            </optgroup>
-          </select>
+        <div style={{ display: 'flex', gap: '16px', alignItems: 'center', flexWrap: 'wrap', width: '100%', zIndex: 30 }}>
+          <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', flex: '1 1 300px' }}>
+            <CustomDropdown
+              value={selectedBattalionId}
+              onChange={(val) => {
+                setSelectedBattalionId(val);
+                setSelectedCompanyId('all');
+              }}
+              options={battalionOptions}
+              placeholder="כל הגדודים"
+              isOpen={openDropdown === 'battalion'}
+              setIsOpen={(isOpen) => setOpenDropdown(isOpen ? 'battalion' : null)}
+            />
+            
+            <CustomDropdown
+              value={selectedCompanyId}
+              onChange={setSelectedCompanyId}
+              options={companyOptions}
+              placeholder="כל הפלוגות"
+              isOpen={openDropdown === 'company'}
+              setIsOpen={(isOpen) => setOpenDropdown(isOpen ? 'company' : null)}
+            />
+          </div>
           
           <div style={{ 
             fontSize: '1rem', 
@@ -177,7 +308,8 @@ const UserManagement: React.FC = () => {
             backgroundColor: '#F2F2F7',
             padding: '12px 16px',
             borderRadius: '12px',
-            display: 'inline-block'
+            display: 'inline-block',
+            whiteSpace: 'nowrap'
           }}>
             סה״כ: {filteredUsers.length} משתמשים
           </div>

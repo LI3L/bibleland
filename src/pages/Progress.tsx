@@ -5,6 +5,7 @@ import ProgressGraph from '../components/ProgressGraph';
 import Leaderboard from '../components/Leaderboard';
 import { useStatistics } from '../hooks/useStatistics';
 
+
 const Progress: React.FC = () => {
   const { companies, battalions, leaderboard, loading, error } = useStatistics();
   const [viewMode, setViewMode] = useState<'companies' | 'battalions'>('companies');

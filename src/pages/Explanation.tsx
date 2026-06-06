@@ -1,5 +1,5 @@
 import React from 'react';
-import { Calendar, Info } from 'lucide-react';
+import { Calendar, Info, Map } from 'lucide-react';
 import PageHeader from '../components/PageHeader';
 
 const Explanation: React.FC = () => {
@@ -50,6 +50,40 @@ const Explanation: React.FC = () => {
           <li style={{ display: 'flex', gap: '8px' }}>
             <span style={{ color: 'var(--primary)', fontWeight: 900 }}>•</span>
             <span>לאחר הבוחן השני ייבחר נציג מכל גדוד לחידון הפומבי. הנציגים שייבחרו יקבלו פרקי תנ"ך ללימוד עצמי לקראת החידון.</span>
+          </li>
+        </ul>
+      </div>
+
+      {/* Navigation run */}
+      <div className="card" style={{ marginBottom: '16px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '16px' }}>
+          <div className="icon-box" style={{ backgroundColor: '#EDE9FE', color: '#7C3AED' }}>
+            <Map size={24} />
+          </div>
+          <h3 style={{ fontSize: '1.25rem', fontWeight: 800 }}>ריצת ניווט</h3>
+        </div>
+
+        <ul style={{ 
+          listStyleType: 'none', 
+          padding: 0, 
+          margin: 0, 
+          display: 'flex', 
+          flexDirection: 'column', 
+          gap: '12px',
+          color: 'var(--text-secondary)',
+          lineHeight: '1.6'
+        }}>
+          <li style={{ display: 'flex', gap: '8px' }}>
+            <span style={{ color: '#7C3AED', fontWeight: 900 }}>•</span>
+            <span>ריצת ניווט היא אתגר שדה קבוצתי — תגיעו לנקודות, תפצחו סיסמאות ותענו על שאלות תנ״כיות בדרך.</span>
+          </li>
+          <li style={{ display: 'flex', gap: '8px' }}>
+            <span style={{ color: '#7C3AED', fontWeight: 900 }}>•</span>
+            <span>כל קבוצה רצה על מסלול צבעוני ייחודי. הניקוד מחושב לפי דיוק התשובות וזמן הריצה הכולל.</span>
+          </li>
+          <li style={{ display: 'flex', gap: '8px' }}>
+            <span style={{ color: '#7C3AED', fontWeight: 900 }}>•</span>
+            <span>בכניסה לניווט בחרו את האירוע הפעיל ואת מספר הקבוצה שלכם — ואתם בשטח!</span>
           </li>
         </ul>
       </div>

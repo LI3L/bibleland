@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { db } from '../../../firebase';
 import { collection, query, getDocs, addDoc, serverTimestamp, doc, getDoc } from 'firebase/firestore';
-import type { Company, Battalion, NavigationEvent } from '../../../types';
+import type { Company, Battalion, NavigationEvent, NavigationRoute } from '../../../types';
 
 interface Props {
   eventId: string;
@@ -33,7 +33,7 @@ const NavigationLaunch: React.FC<Props> = ({ eventId }) => {
         setCompanies(comps);
 
         const eventDoc = await getDoc(doc(db, 'navigationEvents', eventId));
-        let loadedRoutes = [];
+        let loadedRoutes: NavigationRoute[] = [];
         if (eventDoc.exists()) {
           const eData = { id: eventDoc.id, ...eventDoc.data() } as NavigationEvent;
           setEventData(eData);

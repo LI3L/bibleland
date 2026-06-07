@@ -26,7 +26,6 @@ const NavigationLaunch: React.FC<Props> = ({ eventId }) => {
         const bSnap = await getDocs(bq);
         const bats = bSnap.docs.map(d => ({ id: d.id, ...d.data() } as Battalion)).filter(b => !b.isDeleted);
         setBattalions(bats);
-        if (bats.length > 0) setBattalionId(bats[0].id);
 
         const q = query(collection(db, 'companies'));
         const snapshot = await getDocs(q);
@@ -34,12 +33,32 @@ const NavigationLaunch: React.FC<Props> = ({ eventId }) => {
         setCompanies(comps);
 
         const eventDoc = await getDoc(doc(db, 'navigationEvents', eventId));
+        let loadedRoutes = [];
         if (eventDoc.exists()) {
           const eData = { id: eventDoc.id, ...eventDoc.data() } as NavigationEvent;
           setEventData(eData);
-          if (eData.routes && eData.routes.length > 0) {
-            setRouteId(eData.routes[0].id);
-          }
+          loadedRoutes = eData.routes || [];
+        }
+
+        // Load saved selections from localStorage
+        const savedBatId = localStorage.getItem('launch_selected_battalion_id');
+        const savedCompId = localStorage.getItem('launch_selected_company_id');
+        const savedRouteId = localStorage.getItem('launch_selected_route_id');
+
+        if (savedBatId && bats.some(b => b.id === savedBatId)) {
+          setBattalionId(savedBatId);
+        } else if (bats.length > 0) {
+          setBattalionId(bats[0].id);
+        }
+
+        if (savedCompId && comps.some(c => c.id === savedCompId)) {
+          setCompanyId(savedCompId);
+        }
+
+        if (savedRouteId && loadedRoutes.some(r => r.id === savedRouteId)) {
+          setRouteId(savedRouteId);
+        } else if (loadedRoutes.length > 0) {
+          setRouteId(loadedRoutes[0].id);
         }
       } catch (error) {
         console.error(error);
@@ -50,14 +69,34 @@ const NavigationLaunch: React.FC<Props> = ({ eventId }) => {
 
   const filteredCompanies = companies.filter(c => c.battalionId === battalionId);
 
-  // Auto-select first company when battalion changes
+  // Sync selection change to localStorage
+  const handleBattalionChange = (id: string) => {
+    setBattalionId(id);
+    localStorage.setItem('launch_selected_battalion_id', id);
+  };
+
+  const handleCompanyChange = (id: string) => {
+    setCompanyId(id);
+    localStorage.setItem('launch_selected_company_id', id);
+  };
+
+  const handleRouteChange = (id: string) => {
+    setRouteId(id);
+    localStorage.setItem('launch_selected_route_id', id);
+  };
+
+  // Auto-select first company when battalion changes if current selection is invalid
   useEffect(() => {
     if (filteredCompanies.length > 0) {
-      if (!filteredCompanies.find(c => c.id === companyId)) {
-        setCompanyId(filteredCompanies[0].id);
+      const isCurrentValid = filteredCompanies.some(c => c.id === companyId);
+      if (!isCurrentValid) {
+        const defaultCompId = filteredCompanies[0].id;
+        setCompanyId(defaultCompId);
+        localStorage.setItem('launch_selected_company_id', defaultCompId);
       }
     } else {
       setCompanyId('');
+      localStorage.removeItem('launch_selected_company_id');
     }
   }, [battalionId, filteredCompanies, companyId]);
 
@@ -151,7 +190,7 @@ const NavigationLaunch: React.FC<Props> = ({ eventId }) => {
             <label style={{ display: 'block', marginBottom: '8px' }}>גדוד</label>
             <select 
               value={battalionId}
-              onChange={(e) => setBattalionId(e.target.value)}
+              onChange={(e) => handleBattalionChange(e.target.value)}
               style={{ width: '100%', padding: '10px', borderRadius: '8px', border: '1px solid #D1D5DB' }}
             >
               {battalions.map(b => (
@@ -165,7 +204,7 @@ const NavigationLaunch: React.FC<Props> = ({ eventId }) => {
               <label style={{ display: 'block', marginBottom: '8px' }}>פלוגה</label>
               <select 
                 value={companyId}
-                onChange={(e) => setCompanyId(e.target.value)}
+                onChange={(e) => handleCompanyChange(e.target.value)}
                 style={{ width: '100%', padding: '10px', borderRadius: '8px', border: '1px solid #D1D5DB' }}
               >
                 {filteredCompanies.map(c => (
@@ -179,7 +218,7 @@ const NavigationLaunch: React.FC<Props> = ({ eventId }) => {
             <label style={{ display: 'block', marginBottom: '8px' }}>מסלול נבחר</label>
             <select 
               value={routeId}
-              onChange={(e) => setRouteId(e.target.value)}
+              onChange={(e) => handleRouteChange(e.target.value)}
               style={{ width: '100%', padding: '10px', borderRadius: '8px', border: '1px solid #D1D5DB' }}
             >
               {eventData.routes.map(r => (

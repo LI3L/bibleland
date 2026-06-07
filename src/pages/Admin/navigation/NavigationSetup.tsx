@@ -151,19 +151,31 @@ const NavigationSetup: React.FC<Props> = ({ eventId }) => {
       const data = { id: docSnap.id, ...raw, routes, questionIds, waypointIds } as unknown as NavigationEvent;
       setEventData(data);
 
-      const qs: NavigationQuestion[] = [];
-      for (const qid of questionIds) {
+      // Load all questions in parallel
+      const questionPromises = questionIds.map(async (qid: string) => {
         const qDoc = await getDoc(doc(db, 'navigationQuestions', qid));
-        if (qDoc.exists()) qs.push({ id: qDoc.id, ...qDoc.data() } as NavigationQuestion);
-      }
-      setQuestions(qs);
+        if (qDoc.exists()) {
+          return { id: qDoc.id, ...qDoc.data() } as NavigationQuestion;
+        }
+        return null;
+      });
 
-      const ws: NavigationWaypoint[] = [];
-      for (const wid of waypointIds) {
+      // Load all waypoints in parallel
+      const waypointPromises = waypointIds.map(async (wid: string) => {
         const wDoc = await getDoc(doc(db, 'navigationWaypoints', wid));
-        if (wDoc.exists()) ws.push({ id: wDoc.id, ...wDoc.data() } as NavigationWaypoint);
-      }
-      setWaypoints(ws);
+        if (wDoc.exists()) {
+          return { id: wDoc.id, ...wDoc.data() } as NavigationWaypoint;
+        }
+        return null;
+      });
+
+      const [loadedQs, loadedWs] = await Promise.all([
+        Promise.all(questionPromises),
+        Promise.all(waypointPromises)
+      ]);
+
+      setQuestions(loadedQs.filter((q): q is NavigationQuestion => q !== null));
+      setWaypoints(loadedWs.filter((w): w is NavigationWaypoint => w !== null));
     }
   };
 
@@ -382,9 +394,9 @@ const NavigationSetup: React.FC<Props> = ({ eventId }) => {
   return (
     <div style={{ padding: '20px' }}>
       <div style={{ display: 'flex', gap: '8px', marginBottom: '24px', borderBottom: '1px solid #E5E7EB', paddingBottom: '12px' }}>
-        <button onClick={() => setActiveTab('questions')} style={{ padding: '8px 16px', border: 'none', background: activeTab === 'questions' ? '#7C3AED' : 'transparent', color: activeTab === 'questions' ? 'white' : '#4B5563', borderRadius: '8px', fontWeight: 'bold', cursor: 'pointer' }}>1. שאלות</button>
-        <button onClick={() => setActiveTab('waypoints')} style={{ padding: '8px 16px', border: 'none', background: activeTab === 'waypoints' ? '#7C3AED' : 'transparent', color: activeTab === 'waypoints' ? 'white' : '#4B5563', borderRadius: '8px', fontWeight: 'bold', cursor: 'pointer' }}>2. תחנות (נ"צ)</button>
-        <button onClick={() => setActiveTab('routes')} style={{ padding: '8px 16px', border: 'none', background: activeTab === 'routes' ? '#7C3AED' : 'transparent', color: activeTab === 'routes' ? 'white' : '#4B5563', borderRadius: '8px', fontWeight: 'bold', cursor: 'pointer' }}>3. מסלולים</button>
+        <button onClick={() => setActiveTab('questions')} style={{ padding: '8px 16px', border: 'none', background: activeTab === 'questions' ? '#7C3AED' : 'transparent', color: activeTab === 'questions' ? 'white' : '#4B5563', borderRadius: '8px', fontWeight: 'bold', cursor: 'pointer' }}>1. שאלות ({questions.length})</button>
+        <button onClick={() => setActiveTab('waypoints')} style={{ padding: '8px 16px', border: 'none', background: activeTab === 'waypoints' ? '#7C3AED' : 'transparent', color: activeTab === 'waypoints' ? 'white' : '#4B5563', borderRadius: '8px', fontWeight: 'bold', cursor: 'pointer' }}>2. תחנות (נ"צ) ({waypoints.length})</button>
+        <button onClick={() => setActiveTab('routes')} style={{ padding: '8px 16px', border: 'none', background: activeTab === 'routes' ? '#7C3AED' : 'transparent', color: activeTab === 'routes' ? 'white' : '#4B5563', borderRadius: '8px', fontWeight: 'bold', cursor: 'pointer' }}>3. מסלולים ({eventData.routes.length})</button>
       </div>
 
       {activeTab === 'questions' && (

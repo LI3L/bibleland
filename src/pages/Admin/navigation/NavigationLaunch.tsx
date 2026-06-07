@@ -18,6 +18,7 @@ const NavigationLaunch: React.FC<Props> = ({ eventId }) => {
   const [companyId, setCompanyId] = useState('');
   const [routeId, setRouteId] = useState('');
   const [loading, setLoading] = useState(false);
+  const [dataLoaded, setDataLoaded] = useState(false);
 
   useEffect(() => {
     const fetchCompaniesAndEvent = async () => {
@@ -60,8 +61,10 @@ const NavigationLaunch: React.FC<Props> = ({ eventId }) => {
         } else if (loadedRoutes.length > 0) {
           setRouteId(loadedRoutes[0].id);
         }
+        setDataLoaded(true);
       } catch (error) {
         console.error(error);
+        setDataLoaded(true);
       }
     };
     fetchCompaniesAndEvent();
@@ -87,6 +90,7 @@ const NavigationLaunch: React.FC<Props> = ({ eventId }) => {
 
   // Auto-select first company when battalion changes if current selection is invalid
   useEffect(() => {
+    if (!dataLoaded) return;
     if (filteredCompanies.length > 0) {
       const isCurrentValid = filteredCompanies.some(c => c.id === companyId);
       if (!isCurrentValid) {
@@ -98,7 +102,7 @@ const NavigationLaunch: React.FC<Props> = ({ eventId }) => {
       setCompanyId('');
       localStorage.removeItem('launch_selected_company_id');
     }
-  }, [battalionId, filteredCompanies, companyId]);
+  }, [dataLoaded, battalionId, filteredCompanies, companyId]);
 
   const handleLaunch = async (e: React.FormEvent) => {
     e.preventDefault();

@@ -32,18 +32,19 @@ const ProgressGraph: React.FC<ProgressGraphProps> = ({ companies }) => {
         {companies.map((company) => {
           const percentage = (company.fillingsCount / maxSubmits) * 100;
           return (
-            <div key={company.id} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '12px' }}>
+            <div key={company.id} style={{ display: 'flex', flexWrap: 'nowrap', alignItems: 'center', gap: '12px' }}>
               <div style={{ 
-                width: '80px', 
+                width: '120px', 
                 fontWeight: 800, 
                 fontSize: '0.9rem', 
                 textAlign: 'right',
-                color: '#1C1C1E'
+                color: '#1C1C1E',
+                flexShrink: 0
               }}>
                 {company.name}
               </div>
               
-              <div style={{ flex: 1, minWidth: '200px', height: '28px', backgroundColor: '#F2F2F7', borderRadius: '8px', overflow: 'hidden', position: 'relative' }}>
+              <div style={{ flex: 1, minWidth: '100px', height: '28px', backgroundColor: '#F2F2F7', borderRadius: '8px', overflow: 'hidden', position: 'relative' }}>
                 <div style={{ 
                   width: `${percentage}%`, 
                   height: '100%', 
@@ -61,8 +62,19 @@ const ProgressGraph: React.FC<ProgressGraphProps> = ({ companies }) => {
                   fontWeight: 900, 
                   color: percentage > 15 ? '#fff' : '#8E8E93'
                 }}>
-                  {company.fillingsCount}
+                  {company.fillingsCount} הגשות
                 </span>
+              </div>
+
+              {/* Average Grade at the side */}
+              <div style={{
+                width: '50px',
+                fontWeight: 900,
+                fontSize: '1rem',
+                textAlign: 'left',
+                color: '#58CC02'
+              }}>
+                {company.averageScore}%
               </div>
             </div>
           );

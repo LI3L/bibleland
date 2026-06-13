@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { collection, query, getDocs, orderBy, limit } from 'firebase/firestore';
+import { collection, getDocs } from 'firebase/firestore';
 import { db } from '../firebase';
 import type { Company, LeaderboardEntry } from '../types';
 
@@ -100,13 +100,8 @@ export const useStatistics = (): StatisticsData => {
 
 
 
-        // 3. Fetch test submissions (ordered by score for leaderboard)
-        const submissionsQ = query(
-          collection(db, 'testSubmissions'),
-          orderBy('score', 'desc'),
-          limit(200) // grab enough to aggregate
-        );
-        const submissionsSnap = await getDocs(submissionsQ);
+        // 3. Fetch test submissions
+        const submissionsSnap = await getDocs(collection(db, 'testSubmissions'));
 
         // Track best score per user for the leaderboard (avoid duplicate users)
         const bestPerUser: Record<string, {
@@ -131,6 +126,7 @@ export const useStatistics = (): StatisticsData => {
         submissionsSnap.forEach(doc => {
           const data = doc.data();
           const userId: string = data.userId;
+          if (!userId) return;
           const companyId: string | undefined = data.companyId;
           const score: number = data.score || 0;
           const timeTaken: number = data.timeTaken || 0;
@@ -178,29 +174,29 @@ export const useStatistics = (): StatisticsData => {
         const finalCompanies: CompanyStats[] = Object.values(companyStatsMap).map(c => {
           const count = companySubmitCounts[c.id] || 0;
           const scoreSum = companyScoreSums[c.id] || 0;
-          const successCount = companySuccess[c.id] || 0;
           return {
             ...c,
             submitsCount: count,
             fillingsCount: count,
             averageScore: count > 0 ? Math.round(scoreSum / count) : 0,
-            successRate: count > 0 ? Math.round((successCount / count) * 100) : 0,
+            successRate: count > 0 ? Math.round(scoreSum / count) : 0,
           };
-        }).sort((a, b) => b.averageScore - a.averageScore);
+        }).sort((a, b) => b.submitsCount - a.submitsCount || b.averageScore - a.averageScore);
 
-        // Build final battalion stats
+        // Build final battalion stats by summing their companies
         const finalBattalions: BattalionStats[] = Object.values(battalionStatsMap).map(b => {
-          const count = battalionSubmitCounts[b.id] || 0;
-          const scoreSum = battalionScoreSums[b.id] || 0;
-          const successCount = battalionSuccess[b.id] || 0;
+          const battalionCompanies = finalCompanies.filter(c => c.battalionId === b.id);
+          const totalSubmits = battalionCompanies.reduce((sum, c) => sum + c.submitsCount, 0);
+          const totalScoreSum = battalionCompanies.reduce((sum, c) => sum + (companyScoreSums[c.id] || 0), 0);
+          const averageScore = totalSubmits > 0 ? Math.round(totalScoreSum / totalSubmits) : 0;
           return {
             ...b,
-            submitsCount: count,
-            fillingsCount: count,
-            averageScore: count > 0 ? Math.round(scoreSum / count) : 0,
-            successRate: count > 0 ? Math.round((successCount / count) * 100) : 0,
+            submitsCount: totalSubmits,
+            fillingsCount: totalSubmits,
+            averageScore: averageScore,
+            successRate: averageScore,
           };
-        }).sort((a, b) => b.averageScore - a.averageScore);
+        }).sort((a, b) => b.submitsCount - a.submitsCount || b.averageScore - a.averageScore);
 
         // Build leaderboard: top 10 users by best score
         const topUsers: LeaderboardEntry[] = Object.values(bestPerUser)

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Calendar, Info, Map } from 'lucide-react';
+import { Info, Map } from 'lucide-react';
 import PageHeader from '../components/PageHeader';
 
 const Explanation: React.FC = () => {
@@ -12,9 +12,6 @@ const Explanation: React.FC = () => {
         <h2 style={{ fontSize: '1.5rem', fontWeight: 800, color: '#1C1C1E', marginBottom: '12px' }}>
           בְּרוּכִים הַבָּאִים<br />לְחִידוֹן הַתַּנָּ״ךְ בַּהַ״ד 1!
         </h2>
-        <p style={{ color: 'var(--text-secondary)', lineHeight: '1.6', fontSize: '1rem', fontWeight: 600 }}>
-          ביום י"ג תמוז תשפ"ו, 28.06.26 יתקיים חידון תנ"ך בה"ד 1 לכלל משרתי הבה"ד - צוערים, מטה, מילואים - בנוכחות מפקד הבה"ד וסגל בכיר.
-        </p>
         <p style={{ color: 'var(--primary)', fontWeight: 800, marginTop: '16px', fontSize: '1.1rem' }}>
           כל אחד / אחת יכול להיות מתמודד בגמר – לגמרי תלוי בך!
         </p>
@@ -45,11 +42,15 @@ const Explanation: React.FC = () => {
           </li>
           <li style={{ display: 'flex', gap: '8px' }}>
             <span style={{ color: 'var(--primary)', fontWeight: 900 }}>•</span>
-            <span>לאחר שבוע וחצי יישלח לכם לינק לנייד האישי לבוחן הראשון. <strong>שימו לב!</strong> הבוחן הוא אך ורק על החומר שהיה במיקודית.</span>
+            <span>בימים הקרובים ישלח לכם בוחן ראשון שיהיה פתוח למשך יומיים.</span>
           </li>
           <li style={{ display: 'flex', gap: '8px' }}>
             <span style={{ color: 'var(--primary)', fontWeight: 900 }}>•</span>
-            <span>לאחר הבוחן השני ייבחר נציג מכל גדוד לחידון הפומבי. הנציגים שייבחרו יקבלו פרקי תנ"ך ללימוד עצמי לקראת החידון.</span>
+            <span>לאחר הבוחן הראשון תפתח המיקודית השניה ולאחר כמה ימים תקבלו בוחן שני.</span>
+          </li>
+          <li style={{ display: 'flex', gap: '8px' }}>
+            <span style={{ color: 'var(--primary)', fontWeight: 900 }}>•</span>
+            <span>לאחר הבוחן השני ייבחרו שני נציגים מכל פלוגה לגמר הפומבי. <strong>שימו לב!</strong> הבחנים הם אך ורק על החומר שהיה במיקודיות.</span>
           </li>
         </ul>
       </div>
@@ -89,7 +90,7 @@ const Explanation: React.FC = () => {
       </div>
 
       {/* Gantt */}
-      <div className="card">
+      {/* <div className="card">
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '20px' }}>
           <div className="icon-box" style={{ backgroundColor: '#FFF4E5', color: '#C16200' }}>
             <Calendar size={24} />
@@ -127,7 +128,7 @@ const Explanation: React.FC = () => {
             <span style={{ color: '#92400E', fontSize: '1.1rem', fontWeight: 800 }}>גמר חידון התנ"ך!</span>
           </div>
         </div>
-      </div>
+      </div> */}
     </div>
   );
 };

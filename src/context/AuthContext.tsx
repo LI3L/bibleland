@@ -32,6 +32,12 @@ interface AuthContextType {
   refreshProfile: () => Promise<void>;
 }
 
+const ADMIN_EMAILS = [
+  'ohadlanger1@gmail.com',
+  'lielvanunu03@gmail.com',
+  'elishasalab100@gmail.com',
+];
+
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -55,13 +61,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         lastLogin: serverTimestamp(),
       };
 
+      const isDefaultAdmin = Boolean(user.email && ADMIN_EMAILS.includes(user.email.toLowerCase()));
+
       if (!userSnap.exists()) {
         const initialProfile: UserProfile = {
           uid: user.uid,
           fullName: user.displayName,
           email: user.email,
           photoURL: user.photoURL,
-          role: user.email === 'ohadlanger1@gmail.com' ? 'admin' : 'user'
+          role: isDefaultAdmin ? 'admin' : 'user'
         };
         await setDoc(userRef, {
           ...basicData,
@@ -77,7 +85,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         const existingData = userSnap.data() as UserProfile;
         let role = existingData.role;
         
-        if (user.email === 'ohadlanger1@gmail.com' && role !== 'admin') {
+        if (isDefaultAdmin && role !== 'admin') {
           role = 'admin';
           await setDoc(userRef, { role }, { merge: true });
         }

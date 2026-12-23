@@ -23,7 +23,7 @@ const Home: React.FC = () => {
     },
     { 
       id: 'progress', 
-      title: 'לוח השיגים', 
+      title: 'לוח הישגים', 
       subtitle: 'דירוג הפלוגות ומעקב למידה', 
       icon: <BarChart3 size={24} />, 
       color: '#059669',

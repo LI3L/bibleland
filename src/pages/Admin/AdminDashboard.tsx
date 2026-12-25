@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import PageHeader from '../../components/PageHeader';
 import { useAuth } from '../../context/AuthContext';
-import { Users, ChevronLeft, FileSpreadsheet, BarChart3, Map, BookOpen, Activity } from 'lucide-react';
+import { Users, ChevronLeft, FileSpreadsheet, BarChart3, Map, BookOpen, Activity, LayoutGrid } from 'lucide-react';
 import { db } from '../../firebase';
 import { collection, query, where, onSnapshot } from 'firebase/firestore';
 
@@ -204,7 +204,40 @@ const AdminDashboard: React.FC = () => {
           <ChevronLeft size={20} color="#D1D1D6" />
         </div>
 
-        {/* 6. אקסל */}
+        {/* 6. ניהול מסך מרכזי */}
+        {isAdmin && (
+          <div 
+            onClick={() => navigate('/admin/home-settings')}
+            className="card"
+            style={{ 
+              display: 'flex', 
+              alignItems: 'center', 
+              gap: '16px', 
+              padding: '16px 20px', 
+              cursor: 'pointer',
+              border: '1px solid #F2F2F7',
+              backgroundColor: '#FFFFFF',
+              boxShadow: 'var(--shadow-subtle)'
+            }}
+          >
+            <div style={{ 
+              backgroundColor: '#ECFEFF', 
+              color: '#0891B2', 
+              padding: '10px', 
+              borderRadius: '12px',
+              display: 'flex'
+            }}>
+              <LayoutGrid size={24} />
+            </div>
+            <div style={{ flex: 1 }}>
+              <h2 style={{ fontSize: '1.1rem', fontWeight: 800, margin: 0 }}>ניהול מסך מרכזי</h2>
+              <p style={{ margin: 0, fontSize: '0.8rem', color: '#8E8E93' }}>הצגה או הסתרה של כפתורי מסך הבית</p>
+            </div>
+            <ChevronLeft size={20} color="#D1D1D6" />
+          </div>
+        )}
+
+        {/* 7. אקסל */}
         {isAdmin && (
           <div 
             onClick={() => navigate('/admin/export-grades')}

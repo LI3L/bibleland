@@ -1,5 +1,7 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { doc, onSnapshot } from 'firebase/firestore';
+import { db } from '../firebase';
 import { 
   BarChart3, 
   Map as MapIcon, 
@@ -7,11 +9,53 @@ import {
   Info,
   ChevronLeft,
 } from 'lucide-react';
+import {
+  DEFAULT_HOME_VISIBILITY,
+  HOME_SETTINGS_COLLECTION,
+  HOME_SETTINGS_DOC_ID,
+  type HomeItemId,
+  type HomeVisibility,
+} from '../utils/homeSettings';
 
 const Home: React.FC = () => {
   const navigate = useNavigate();
+  const [visibility, setVisibility] = useState<HomeVisibility>(DEFAULT_HOME_VISIBILITY);
 
-  const menuItems = [
+  useEffect(() => {
+    const settingsRef = doc(db, HOME_SETTINGS_COLLECTION, HOME_SETTINGS_DOC_ID);
+    const unsubscribe = onSnapshot(
+      settingsRef,
+      (snap) => {
+        if (snap.exists()) {
+          const data = snap.data();
+          setVisibility({
+            explanation: data.explanation !== false,
+            progress: data.progress !== false,
+            limudiyot: data.limudiyot !== false,
+            navigation: data.navigation !== false,
+          });
+        } else {
+          setVisibility(DEFAULT_HOME_VISIBILITY);
+        }
+      },
+      (err) => {
+        console.error('Failed to load home visibility settings:', err);
+        setVisibility(DEFAULT_HOME_VISIBILITY);
+      }
+    );
+
+    return () => unsubscribe();
+  }, []);
+
+  const menuItems: {
+    id: HomeItemId;
+    title: string;
+    subtitle: string;
+    icon: React.ReactNode;
+    color: string;
+    bgColor: string;
+    path: string;
+  }[] = [
     { 
       id: 'explanation', 
       title: 'הסבר כללי', 
@@ -123,8 +167,8 @@ const Home: React.FC = () => {
       </div>
 
       {/* Navigation Cards List */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', padding: '0 20px' }}>
-        {menuItems.map((item) => (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', padding: '0 20px', width: '100%', maxWidth: '720px', margin: '0 auto' }}>
+        {menuItems.filter((item) => visibility[item.id] !== false).map((item) => (
           <div 
             key={item.id} 
             className="card" 
@@ -167,7 +211,7 @@ const Home: React.FC = () => {
       </div>
 
       {/* Footer Branding */}
-      <div style={{ textAlign: 'center', marginTop: '20px', opacity: 0.5, fontSize: '0.75rem' }}>
+      <div style={{ textAlign: 'center', marginTop: '20px', padding: '0 20px', opacity: 0.5, fontSize: '0.75rem' }}>
         © 2026 פותח ע״י צוות היזמות של גדוד אלון • בה״ד 1
       </div>
     </div>

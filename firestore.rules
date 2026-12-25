@@ -84,5 +84,11 @@ service cloud.firestore {
       allow read: if isSignedIn();
       allow write: if isEditor();
     }
+
+    // App settings (e.g. homepage card visibility)
+    match /settings/{settingId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
   }
 }

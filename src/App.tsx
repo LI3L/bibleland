@@ -28,6 +28,7 @@ import AdminDashboard from './pages/Admin/AdminDashboard';
 import UserManagement from './pages/Admin/UserManagement';
 import ExportGrades from './pages/Admin/ExportGrades';
 import CommanderDashboard from './pages/Admin/CommanderDashboard';
+import HomeSettingsManager from './pages/Admin/HomeSettingsManager';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { UserProgressProvider } from './context/UserProgressContext';
 
@@ -182,6 +183,11 @@ const App: React.FC = () => {
               <Route path="users" element={
                 <AdminRoute>
                   <UserManagement />
+                </AdminRoute>
+              } />
+              <Route path="home-settings" element={
+                <AdminRoute>
+                  <HomeSettingsManager />
                 </AdminRoute>
               } />
               <Route path="manage-content" element={

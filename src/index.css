@@ -34,29 +34,16 @@ body {
   line-height: 1.5;
   direction: rtl;
   overflow-x: hidden;
+  min-height: 100vh;
 }
 
 #root {
   min-height: 100vh;
   width: 100%;
-  max-width: 430px; /* Standard mobile width */
-  margin: 0 auto;
   background-color: var(--card-bg);
-  box-shadow: 0 0 100px rgba(0,0,0,0.1);
   display: flex;
   flex-direction: column;
   position: relative;
-}
-
-@media (min-width: 431px) {
-  body {
-    background-color: #F2F2F7;
-    display: flex;
-    justify-content: center;
-    align-items: flex-start;
-    padding-top: 20px;
-    padding-bottom: 20px;
-  }
 }
 
 button {
@@ -74,7 +61,7 @@ a {
 
 /* Base Layout Components */
 .container {
-  max-width: 500px; /* Mobile focused */
+  max-width: 960px;
   margin: 0 auto;
   padding: 16px;
   width: 100%;
@@ -162,6 +149,14 @@ a {
   flex-direction: column;
   gap: 24px;
   width: 100%;
+  max-width: 960px;
+  margin: 0 auto;
+}
+
+@media (min-width: 768px) {
+  .page-container {
+    padding: 32px 24px 56px;
+  }
 }
 
 /* Rich Text Editor Customizations */

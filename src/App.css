@@ -1,8 +1,8 @@
 /* App.css - Cleaned up */
 .app-container {
-  max-width: 500px;
+  width: 100%;
+  max-width: 960px;
   margin: 0 auto;
   min-height: 100vh;
   background-color: var(--bg-color);
-  box-shadow: 0 0 50px rgba(0,0,0,0.05);
 }

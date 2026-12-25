@@ -15,26 +15,26 @@ import Home from './pages/Home';
 import Explanation from './pages/Explanation';
 import NavigationRun from './pages/NavigationRun';
 import NavigationQuestion from './pages/NavigationQuestion';
-import LimudiyaEditor from './pages/admin/LimudiyaEditor';
-import StoryEditor from './pages/admin/StoryEditor';
-import CompanyManager from './pages/admin/CompanyManager';
+import LimudiyaEditor from './pages/Admin/LimudiyaEditor';
+import StoryEditor from './pages/Admin/StoryEditor';
+import CompanyManager from './pages/Admin/CompanyManager';
 import LimudiyotList from './pages/LimudiyotList';
 import StoryView from './pages/StoryView';
 import Progress from './pages/Progress';
 import Login from './pages/Login';
 import CompanySelect from './pages/CompanySelect';
 import Profile from './pages/Profile';
-import AdminDashboard from './pages/admin/AdminDashboard';
-import UserManagement from './pages/admin/UserManagement';
-import ExportGrades from './pages/admin/ExportGrades';
-import CommanderDashboard from './pages/admin/CommanderDashboard';
+import AdminDashboard from './pages/Admin/AdminDashboard';
+import UserManagement from './pages/Admin/UserManagement';
+import ExportGrades from './pages/Admin/ExportGrades';
+import CommanderDashboard from './pages/Admin/CommanderDashboard';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { UserProgressProvider } from './context/UserProgressContext';
 
-import TestEditor from './pages/admin/TestEditor';
+import TestEditor from './pages/Admin/TestEditor';
 import TestView from './pages/TestView';
 import LoadingScreen from './components/LoadingScreen';
-import NavigationManager from './pages/admin/navigation/NavigationManager';
+import NavigationManager from './pages/Admin/navigation/NavigationManager';
 
 const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user, profile, loading } = useAuth();

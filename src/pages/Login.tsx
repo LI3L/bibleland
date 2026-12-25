@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useEffect } from 'react';
+import InstallAppButton from '../components/InstallAppButton';
 
 const Login: React.FC = () => {
   const { login, user } = useAuth();
@@ -73,6 +74,8 @@ const Login: React.FC = () => {
         <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google" width="24" height="24" />
         התחברות באמצעות Google
       </button>
+
+      <InstallAppButton variant="button" />
 
       <div style={{ marginTop: 'auto', paddingBottom: '20px', fontSize: '0.875rem', color: '#C7C7CC' }}>
         v1.0.0 | © 2024 Eretz HaTanach

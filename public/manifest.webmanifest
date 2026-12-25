@@ -1,0 +1,58 @@
+{
+  "id": "/",
+  "name": "ארץ התנ״ך - בה״ד 1",
+  "short_name": "ארץ התנ״ך",
+  "description": "חידון התנ״ך של בה״ד 1 - סיפורים תנ״כיים, בחנים, לוח הישגים וריצת ניווט",
+  "lang": "he",
+  "dir": "rtl",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#C16200",
+  "background_color": "#FDFBFA",
+  "categories": ["education", "lifestyle"],
+  "icons": [
+    {
+      "src": "/pwa-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "לימודיות",
+      "short_name": "לימודיות",
+      "description": "סיפורים תנ״כיים ובחנים",
+      "url": "/limudiyot",
+      "icons": [{ "src": "/pwa-192x192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "לוח הישגים",
+      "short_name": "הישגים",
+      "description": "דירוג הפלוגות ומעקב למידה",
+      "url": "/progress",
+      "icons": [{ "src": "/pwa-192x192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "ריצת ניווט",
+      "short_name": "ניווט",
+      "description": "יציאה לשטח ופתרון חידות",
+      "url": "/navigation",
+      "icons": [{ "src": "/pwa-192x192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ]
+}

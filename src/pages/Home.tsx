@@ -16,6 +16,7 @@ import {
   type HomeItemId,
   type HomeVisibility,
 } from '../utils/homeSettings';
+import InstallAppButton from '../components/InstallAppButton';
 
 const Home: React.FC = () => {
   const navigate = useNavigate();
@@ -165,6 +166,9 @@ const Home: React.FC = () => {
           />
         </div>
       </div>
+
+      {/* Install App Banner (shown when installable or on iOS) */}
+      <InstallAppButton variant="banner" />
 
       {/* Navigation Cards List */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', padding: '0 20px', width: '100%', maxWidth: '720px', margin: '0 auto' }}>

@@ -6,6 +6,7 @@ import { collection, query, orderBy, onSnapshot, doc, updateDoc } from 'firebase
 import { db } from '../firebase';
 import type { Battalion, Company } from '../types';
 import Dropdown from '../components/Dropdown';
+import InstallAppButton from '../components/InstallAppButton';
 
 const Profile: React.FC = () => {
   const { user, profile, refreshProfile, logout } = useAuth();
@@ -117,6 +118,8 @@ const Profile: React.FC = () => {
   return (
     <div className="page-container">
       <PageHeader title="פרופיל אישי" />
+
+      <InstallAppButton variant="card" />
 
       <div className="card" style={{ padding: '32px 24px', display: 'flex', flexDirection: 'column', gap: '24px' }}>
         {/* Profile Image */}

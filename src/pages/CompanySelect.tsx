@@ -15,6 +15,7 @@ const CompanySelect: React.FC = () => {
   
   const [selectedBattalionId, setSelectedBattalionId] = useState<string | null>(null);
   const [selectedCompanyId, setSelectedCompanyId] = useState<string | null>(null);
+  const [machzorInput, setMachzorInput] = useState('');
   
   const navigate = useNavigate();
 
@@ -37,6 +38,9 @@ const CompanySelect: React.FC = () => {
 
   const handleSave = async () => {
     if (!user || !selectedBattalionId) return;
+
+    const machzorValue = Number(machzorInput);
+    if (!machzorInput || !Number.isInteger(machzorValue) || machzorValue < 1) return;
     
     const battalion = battalions.find(b => b.id === selectedBattalionId);
     if (!battalion) return;
@@ -57,7 +61,8 @@ const CompanySelect: React.FC = () => {
       await updateDoc(userRef, {
         battalionId: selectedBattalionId,
         companyId: isMifkada ? '' : selectedCompanyId,
-        companyName: fullCompanyName
+        companyName: fullCompanyName,
+        machzor: machzorValue
       });
       await refreshProfile();
       navigate('/');
@@ -82,7 +87,9 @@ const CompanySelect: React.FC = () => {
 
   const selectedBattalion = battalions.find(b => b.id === selectedBattalionId);
   const isMifkada = selectedBattalion?.name === 'מפקדה';
-  const isSaveDisabled = !selectedBattalionId || (!isMifkada && !selectedCompanyId);
+  const parsedMachzor = Number(machzorInput);
+  const isMachzorValid = machzorInput.length > 0 && Number.isInteger(parsedMachzor) && parsedMachzor >= 1;
+  const isSaveDisabled = !selectedBattalionId || (!isMifkada && !selectedCompanyId) || !isMachzorValid;
 
   return (
     <div style={{ 
@@ -127,6 +134,33 @@ const CompanySelect: React.FC = () => {
               disabled={!selectedBattalionId}
             />
           )}
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            <label style={{ fontSize: '0.875rem', fontWeight: 700, color: '#8E8E93', textAlign: 'right' }}>
+              מחזור
+            </label>
+            <input
+              type="text"
+              inputMode="numeric"
+              pattern="[0-9]*"
+              placeholder="הזן מספר מחזור (לדוגמה: 6)"
+              value={machzorInput}
+              onChange={(e) => setMachzorInput(e.target.value.replace(/\D/g, ''))}
+              style={{
+                width: '100%',
+                padding: '14px 16px',
+                borderRadius: '14px',
+                border: '1px solid #E5E5EA',
+                fontSize: '1rem',
+                fontWeight: 700,
+                backgroundColor: '#FFFFFF',
+                color: '#1C1C1E',
+                outline: 'none',
+                boxSizing: 'border-box',
+                textAlign: 'right'
+              }}
+            />
+          </div>
         </div>
 
         <button 

@@ -34,6 +34,7 @@ import { UserProgressProvider } from './context/UserProgressContext';
 import TestEditor from './pages/Admin/TestEditor';
 import TestView from './pages/TestView';
 import LoadingScreen from './components/LoadingScreen';
+import MachzorModal from './components/MachzorModal';
 import NavigationManager from './pages/Admin/navigation/NavigationManager';
 
 const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -50,6 +51,9 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) =
   if (needsOnboarding && location.pathname !== '/select-company') {
     return <Navigate to="/select-company" />;
   }
+
+  const needsMachzorModal =
+    Boolean(profile) && !needsOnboarding && !hasValidMachzor(profile?.machzor) && location.pathname !== '/select-company';
   
   return (
     <>
@@ -57,12 +61,16 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) =
       <main className="main-content">
         {children}
       </main>
+      {needsMachzorModal && <MachzorModal />}
     </>
   );
 };
 
+const hasValidMachzor = (machzor?: number) =>
+  typeof machzor === 'number' && Number.isInteger(machzor) && machzor >= 1;
+
 const AdminRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { user, loading, isAdmin } = useAuth();
+  const { user, profile, loading, isAdmin } = useAuth();
   
   if (loading) return <LoadingScreen />;
   if (!user || !isAdmin) return <Navigate to="/" />;
@@ -73,12 +81,13 @@ const AdminRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
       <main className="main-content">
         {children}
       </main>
+      {profile && !hasValidMachzor(profile.machzor) && <MachzorModal />}
     </>
   );
 };
 
 const EditorRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { user, isEditor, loading } = useAuth();
+  const { user, profile, isEditor, loading } = useAuth();
   
   if (loading) return <LoadingScreen />;
   if (!user || !isEditor) return <Navigate to="/" />;
@@ -89,6 +98,7 @@ const EditorRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
       <main className="main-content">
         {children}
       </main>
+      {profile && !hasValidMachzor(profile.machzor) && <MachzorModal />}
     </>
   );
 };

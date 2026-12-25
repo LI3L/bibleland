@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
+import { Search, X } from 'lucide-react';
 import PageHeader from '../components/PageHeader';
 import CompanyCrown from '../components/CompanyCrown';
 import ProgressGraph from '../components/ProgressGraph';
@@ -9,6 +10,16 @@ import { useStatistics } from '../hooks/useStatistics';
 const Progress: React.FC = () => {
   const { companies, battalions, leaderboard, loading, error } = useStatistics();
   const [viewMode, setViewMode] = useState<'companies' | 'battalions'>('companies');
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const activeList = viewMode === 'companies' ? companies : battalions;
+  const leader = activeList[0];
+
+  const filteredList = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return activeList;
+    return activeList.filter((item) => item.name.toLowerCase().includes(q));
+  }, [activeList, searchQuery]);
 
   if (loading) {
     return (
@@ -33,9 +44,6 @@ const Progress: React.FC = () => {
       </div>
     );
   }
-
-  const activeList = viewMode === 'companies' ? companies : battalions;
-  const leader = activeList[0];
 
   return (
     <div className="page-container" style={{ paddingBottom: '40px', display: 'flex', flexDirection: 'column', gap: '24px' }}>
@@ -80,8 +88,64 @@ const Progress: React.FC = () => {
         </div>
       )}
 
+      {/* Search bar for companies/battalions progress list */}
+      <div style={{ position: 'relative', width: '100%' }}>
+        <div
+          style={{
+            position: 'absolute',
+            right: '16px',
+            top: '50%',
+            transform: 'translateY(-50%)',
+            color: '#8E8E93',
+            display: 'flex',
+          }}
+        >
+          <Search size={18} />
+        </div>
+        <input
+          type="text"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          placeholder={viewMode === 'companies' ? 'חיפוש לפי שם פלוגה או גדוד...' : 'חיפוש לפי שם גדוד...'}
+          style={{
+            width: '100%',
+            padding: '14px 44px 14px 40px',
+            borderRadius: '14px',
+            border: '1px solid #E5E5EA',
+            backgroundColor: '#FFFFFF',
+            fontSize: '0.95rem',
+            fontWeight: 600,
+            color: '#1C1C1E',
+            outline: 'none',
+            boxSizing: 'border-box',
+            textAlign: 'right',
+          }}
+        />
+        {searchQuery && (
+          <button
+            type="button"
+            onClick={() => setSearchQuery('')}
+            aria-label="נקה חיפוש"
+            style={{
+              position: 'absolute',
+              left: '12px',
+              top: '50%',
+              transform: 'translateY(-50%)',
+              background: 'none',
+              border: 'none',
+              color: '#8E8E93',
+              cursor: 'pointer',
+              display: 'flex',
+              padding: '4px',
+            }}
+          >
+            <X size={18} />
+          </button>
+        )}
+      </div>
+
       {/* Progress Graph */}
-      <ProgressGraph companies={activeList as any} />
+      <ProgressGraph companies={filteredList as any} isFiltered={Boolean(searchQuery.trim())} />
 
       {/* Leaderboard: Top 10 Users */}
       <Leaderboard entries={leaderboard} />

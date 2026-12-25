@@ -14,6 +14,7 @@ const Profile: React.FC = () => {
   
   const [selectedBattalionId, setSelectedBattalionId] = useState('');
   const [selectedCompanyId, setSelectedCompanyId] = useState('');
+  const [machzorInput, setMachzorInput] = useState('');
   const [fullName, setFullName] = useState('');
   const [isEditingName, setIsEditingName] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -41,6 +42,11 @@ const Profile: React.FC = () => {
         setSelectedBattalionId(company.battalionId);
         setSelectedCompanyId(company.id);
       }
+    } else if (profile?.battalionId) {
+      setSelectedBattalionId(profile.battalionId);
+    }
+    if (typeof profile?.machzor === 'number' && Number.isInteger(profile.machzor)) {
+      setMachzorInput(String(profile.machzor));
     }
     if (profile?.fullName) {
       setFullName(profile.fullName);
@@ -49,6 +55,9 @@ const Profile: React.FC = () => {
 
   const handleSave = async () => {
     if (!user || !selectedBattalionId) return;
+
+    const parsedMachzor = Number(machzorInput);
+    if (!machzorInput || !Number.isInteger(parsedMachzor) || parsedMachzor < 1) return;
     
     setIsSaving(true);
     try {
@@ -70,6 +79,7 @@ const Profile: React.FC = () => {
         battalionId: selectedBattalionId,
         companyId: isMifkada ? '' : selectedCompanyId,
         companyName: companyNameStr,
+        machzor: parsedMachzor,
         fullName
       });
       setIsEditingName(false);
@@ -93,9 +103,16 @@ const Profile: React.FC = () => {
   const selectedBattalion = battalions.find(b => b.id === selectedBattalionId);
   const isMifkada = selectedBattalion?.name === 'מפקדה';
 
+  const parsedMachzor = Number(machzorInput);
+  const isMachzorValid = machzorInput.length > 0 && Number.isInteger(parsedMachzor) && parsedMachzor >= 1;
+
   // Check if anything actually changed
-  const hasChanged = selectedCompanyId !== profile.companyId || fullName !== profile.fullName || selectedBattalionId !== profile.battalionId;
-  const isSaveDisabled = isSaving || !selectedBattalionId || (!isMifkada && !selectedCompanyId) || !hasChanged || !fullName.trim();
+  const hasChanged =
+    selectedCompanyId !== profile.companyId ||
+    fullName !== profile.fullName ||
+    selectedBattalionId !== profile.battalionId ||
+    (isMachzorValid && parsedMachzor !== profile.machzor);
+  const isSaveDisabled = isSaving || !selectedBattalionId || (!isMifkada && !selectedCompanyId) || !isMachzorValid || !hasChanged || !fullName.trim();
 
   return (
     <div className="page-container">
@@ -208,6 +225,31 @@ const Profile: React.FC = () => {
                 disabled={!selectedBattalionId}
               />
             )}
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              <label style={{ fontSize: '0.875rem', fontWeight: 700, color: '#8E8E93' }}>
+                מחזור
+              </label>
+              <input
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                placeholder="הזן מספר מחזור (לדוגמה: 6)"
+                value={machzorInput}
+                onChange={(e) => setMachzorInput(e.target.value.replace(/\D/g, ''))}
+                style={{
+                  padding: '12px 16px',
+                  borderRadius: '12px',
+                  border: '1px solid #E5E5EA',
+                  backgroundColor: '#FFFFFF',
+                  color: '#2C2C2E',
+                  fontWeight: 600,
+                  fontSize: '1rem',
+                  outline: 'none',
+                  textAlign: 'right'
+                }}
+              />
+            </div>
           </div>
         </div>
 

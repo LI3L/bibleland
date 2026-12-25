@@ -20,6 +20,7 @@ interface Submission {
   timeTaken: number;
   battalionId: string;
   companyId: string;
+  machzor?: number;
   timestamp: any;
 }
 
@@ -108,6 +109,7 @@ const CommanderDashboard: React.FC = () => {
   const [selectedBattalionId, setSelectedBattalionId] = useState<string>('');
   const [companyFilterBatId, setCompanyFilterBatId] = useState<string>('all');
   const [selectedCompanyId, setSelectedCompanyId] = useState<string>('');
+  const [selectedMachzor, setSelectedMachzor] = useState<string>('all');
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
 
   // Table Overview States
@@ -119,7 +121,7 @@ const CommanderDashboard: React.FC = () => {
     : (selectedCompanyId || (companyFilterBatId !== 'all' ? companyFilterBatId : ''));
   
   const [submissions, setSubmissions] = useState<Submission[]>([]);
-  const [usersMap, setUsersMap] = useState<Record<string, { name: string, battalionId: string, companyId: string }>>({});
+  const [usersMap, setUsersMap] = useState<Record<string, { name: string, battalionId: string, companyId: string, machzor?: number }>>({});
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -153,13 +155,14 @@ const CommanderDashboard: React.FC = () => {
 
         // Fetch users
         const uSnap = await getDocs(collection(db, 'users'));
-        const uMap: Record<string, { name: string, battalionId: string, companyId: string }> = {};
+        const uMap: Record<string, { name: string, battalionId: string, companyId: string, machzor?: number }> = {};
         uSnap.forEach(doc => {
           const d = doc.data();
           uMap[doc.id] = {
             name: d.fullName || d.email || 'לא ידוע',
             battalionId: d.battalionId || '',
-            companyId: d.companyId || ''
+            companyId: d.companyId || '',
+            machzor: typeof d.machzor === 'number' && Number.isInteger(d.machzor) ? d.machzor : undefined,
           };
         });
         setUsersMap(uMap);
@@ -168,7 +171,8 @@ const CommanderDashboard: React.FC = () => {
         const subSnap = await getDocs(query(collection(db, 'testSubmissions'), orderBy('timestamp', 'asc')));
         const subs: Submission[] = subSnap.docs.map(doc => {
           const d = doc.data();
-          const u = uMap[d.userId] || { name: d.userName || 'אנונימי', battalionId: '', companyId: d.companyId || '' };
+          const u = uMap[d.userId] || { name: d.userName || 'אנונימי', battalionId: '', companyId: d.companyId || '', machzor: undefined };
+          const subMachzor = typeof d.machzor === 'number' && Number.isInteger(d.machzor) ? d.machzor : u.machzor;
           return {
             userId: d.userId,
             userName: u.name,
@@ -176,6 +180,7 @@ const CommanderDashboard: React.FC = () => {
             timeTaken: d.timeTaken || 0,
             battalionId: u.battalionId,
             companyId: u.companyId,
+            machzor: subMachzor,
             timestamp: d.timestamp
           };
         });
@@ -197,13 +202,39 @@ const CommanderDashboard: React.FC = () => {
     fetchData();
   }, []);
 
+  const matchesMachzor = (machzor?: number) => {
+    if (selectedMachzor === 'all') return true;
+    if (selectedMachzor === 'none') return typeof machzor !== 'number' || !Number.isInteger(machzor);
+    return String(machzor) === selectedMachzor;
+  };
+
+  const machzorOptions = useMemo(() => {
+    const distinct = new Set<number>();
+    let hasMissing = false;
+    Object.values(usersMap).forEach(u => {
+      if (typeof u.machzor === 'number' && Number.isInteger(u.machzor)) distinct.add(u.machzor);
+      else hasMissing = true;
+    });
+    submissions.forEach(s => {
+      if (typeof s.machzor === 'number' && Number.isInteger(s.machzor)) distinct.add(s.machzor);
+      else hasMissing = true;
+    });
+    const opts = [{ label: 'כל המחזורים', value: 'all' }];
+    Array.from(distinct)
+      .sort((a, b) => b - a)
+      .forEach(m => opts.push({ label: `מחזור ${m}`, value: String(m) }));
+    if (hasMissing) opts.push({ label: 'ללא מחזור', value: 'none' });
+    return opts;
+  }, [usersMap, submissions]);
+
   const selectedUnit = useMemo(() => units.find(u => u.id === selectedUnitId), [units, selectedUnitId]);
 
   const dashboardData = useMemo(() => {
     if (!selectedUnit) return null;
 
-    // Filter submissions based on unit
+    // Filter submissions based on unit and machzor
     const filteredSubs = submissions.filter(s => {
+      if (!matchesMachzor(s.machzor)) return false;
       if (selectedUnit.type === 'battalion') {
         return s.battalionId === selectedUnit.id;
       }
@@ -218,6 +249,7 @@ const CommanderDashboard: React.FC = () => {
 
     // Users in unit
     const usersInUnit = Object.keys(usersMap).filter(uid => {
+      if (!matchesMachzor(usersMap[uid].machzor)) return false;
       if (selectedUnit.type === 'battalion') return usersMap[uid].battalionId === selectedUnit.id;
       return usersMap[uid].companyId === selectedUnit.id;
     });
@@ -245,13 +277,14 @@ const CommanderDashboard: React.FC = () => {
       .slice(0, 10);
 
     return { totalSubmissions, successRate, avgScore, totalUsers, chartData, topUsers };
-  }, [selectedUnit, submissions, usersMap]);
+  }, [selectedUnit, submissions, usersMap, selectedMachzor]);
 
 
 
   const allUnitsStats = useMemo(() => {
     return units.map(unit => {
       const filteredSubs = submissions.filter(s => {
+        if (!matchesMachzor(s.machzor)) return false;
         if (unit.type === 'battalion') {
           return s.battalionId === unit.id;
         }
@@ -264,6 +297,7 @@ const CommanderDashboard: React.FC = () => {
       const avgScore = totalSubmissions > 0 ? Math.round(filteredSubs.reduce((acc, s) => acc + s.score, 0) / totalSubmissions) : 0;
 
       const usersInUnit = Object.keys(usersMap).filter(uid => {
+        if (!matchesMachzor(usersMap[uid].machzor)) return false;
         if (unit.type === 'battalion') return usersMap[uid].battalionId === unit.id;
         return usersMap[uid].companyId === unit.id;
       });
@@ -289,7 +323,7 @@ const CommanderDashboard: React.FC = () => {
       }
       return b.avgScore - a.avgScore;
     });
-  }, [units, submissions, usersMap]);
+  }, [units, submissions, usersMap, selectedMachzor]);
 
   const filteredTableStats = useMemo(() => {
     return allUnitsStats.filter(item => {
@@ -383,6 +417,18 @@ const CommanderDashboard: React.FC = () => {
           >
             טבלת סיכום
           </button>
+        </div>
+
+        {/* Machzor Filter */}
+        <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap' }}>
+          <CustomDropdown
+            value={selectedMachzor}
+            onChange={setSelectedMachzor}
+            options={machzorOptions}
+            placeholder="כל המחזורים"
+            isOpen={openDropdown === 'machzor'}
+            setIsOpen={(open) => setOpenDropdown(open ? 'machzor' : null)}
+          />
         </div>
 
         {/* Dropdowns or Table Filters */}

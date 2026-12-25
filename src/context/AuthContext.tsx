@@ -17,6 +17,7 @@ export interface UserProfile {
   companyId?: string;
   companyName?: string;
   battalionId?: string;
+  machzor?: number;
   lastLogin?: any;
   firstLogin?: any;
 }

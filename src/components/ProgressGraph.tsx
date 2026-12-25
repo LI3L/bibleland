@@ -4,16 +4,17 @@ import type { BattalionStats } from '../hooks/useStatistics';
 
 interface ProgressGraphProps {
   companies: (Company | BattalionStats)[];
+  isFiltered?: boolean;
 }
 
-const ProgressGraph: React.FC<ProgressGraphProps> = ({ companies }) => {
+const ProgressGraph: React.FC<ProgressGraphProps> = ({ companies, isFiltered = false }) => {
   const maxSubmits = companies.length > 0 ? Math.max(...companies.map(c => c.fillingsCount), 1) : 1;
 
   if (companies.length === 0) {
     return (
       <div className="card" style={{ padding: '24px', textAlign: 'center', color: '#8E8E93' }}>
         <h3 style={{ fontSize: '1.25rem', fontWeight: 900, marginBottom: '12px', textAlign: 'right' }}>מפת התקדמות — מילויים</h3>
-        <p style={{ fontWeight: 700 }}>אין נתונים עדיין</p>
+        <p style={{ fontWeight: 700 }}>{isFiltered ? 'לא נמצאו תוצאות לחיפוש' : 'אין נתונים עדיין'}</p>
       </div>
     );
   }

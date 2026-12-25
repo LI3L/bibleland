@@ -75,6 +75,7 @@ export interface TestSubmission {
   userName?: string;
   companyId?: string;
   companyName?: string;
+  machzor?: number;
   testId: string;
   limudiyaId: string;
   score: number;

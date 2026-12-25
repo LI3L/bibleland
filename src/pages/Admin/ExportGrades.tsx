@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { collection, getDocs, query, orderBy } from 'firebase/firestore';
 import { db } from '../../firebase';
 import PageHeader from '../../components/PageHeader';
@@ -17,6 +17,7 @@ interface Submission {
   userEmail: string;
   companyName: string;
   companyId: string;
+  machzor?: number;
   limudiyaId: string;
   score: number;
   timeTaken: number;
@@ -26,6 +27,7 @@ interface Submission {
 const ExportGrades: React.FC = () => {
   const [limudiyot, setLimudiyot] = useState<Limudiya[]>([]);
   const [submissions, setSubmissions] = useState<Submission[]>([]);
+  const [selectedMachzor, setSelectedMachzor] = useState<string>('all');
   const [loading, setLoading] = useState(true);
   const [exporting, setExporting] = useState<string | null>(null);
 
@@ -43,7 +45,7 @@ const ExportGrades: React.FC = () => {
 
         // Fetch users
         const usersSnap = await getDocs(collection(db, 'users'));
-        const usersMap: Record<string, { name: string; email: string; companyName: string; companyId: string }> = {};
+        const usersMap: Record<string, { name: string; email: string; companyName: string; companyId: string; machzor?: number }> = {};
         usersSnap.forEach(doc => {
           const d = doc.data();
           usersMap[doc.id] = {
@@ -51,6 +53,7 @@ const ExportGrades: React.FC = () => {
             email: d.email || '',
             companyName: d.companyName || '',
             companyId: d.companyId || '',
+            machzor: typeof d.machzor === 'number' && Number.isInteger(d.machzor) ? d.machzor : undefined,
           };
         });
         // usersMap is used locally below to enrich submissions
@@ -59,13 +62,15 @@ const ExportGrades: React.FC = () => {
         const subSnap = await getDocs(collection(db, 'testSubmissions'));
         const subs: Submission[] = subSnap.docs.map(doc => {
           const d = doc.data();
-          const userInfo = usersMap[d.userId] || { name: '', email: '', companyName: '', companyId: '' };
+          const userInfo = usersMap[d.userId] || { name: '', email: '', companyName: '', companyId: '', machzor: undefined };
+          const subMachzor = typeof d.machzor === 'number' && Number.isInteger(d.machzor) ? d.machzor : userInfo.machzor;
           return {
             userId: d.userId,
             userName: d.userName || userInfo.name || 'לא ידוע',
             userEmail: d.userEmail || userInfo.email || '',
             companyName: d.companyName || userInfo.companyName || '',
             companyId: d.companyId || userInfo.companyId || '',
+            machzor: subMachzor,
             limudiyaId: d.limudiyaId || d.testId || '',
             score: d.score || 0,
             timeTaken: d.timeTaken || 0,
@@ -82,6 +87,29 @@ const ExportGrades: React.FC = () => {
     fetchAll();
   }, []);
 
+  const machzorOptions = useMemo(() => {
+    const distinct = new Set<number>();
+    let hasMissing = false;
+    submissions.forEach(s => {
+      if (typeof s.machzor === 'number' && Number.isInteger(s.machzor)) distinct.add(s.machzor);
+      else hasMissing = true;
+    });
+    const opts = [{ label: 'כל המחזורים', value: 'all' }];
+    Array.from(distinct)
+      .sort((a, b) => b - a)
+      .forEach(m => opts.push({ label: `מחזור ${m}`, value: String(m) }));
+    if (hasMissing) opts.push({ label: 'ללא מחזור', value: 'none' });
+    return opts;
+  }, [submissions]);
+
+  const filteredSubmissions = useMemo(() => {
+    if (selectedMachzor === 'all') return submissions;
+    if (selectedMachzor === 'none') {
+      return submissions.filter(s => typeof s.machzor !== 'number' || !Number.isInteger(s.machzor));
+    }
+    return submissions.filter(s => String(s.machzor) === selectedMachzor);
+  }, [submissions, selectedMachzor]);
+
   const formatTime = (seconds: number) => {
     const m = Math.floor(seconds / 60);
     const s = seconds % 60;
@@ -92,7 +120,7 @@ const ExportGrades: React.FC = () => {
     setExporting(lim.id);
 
     // Filter submissions for this limudiya, keep best score per user
-    const limSubs = submissions.filter(s => s.limudiyaId === lim.id);
+    const limSubs = filteredSubmissions.filter(s => s.limudiyaId === lim.id);
     const bestPerUser: Record<string, Submission> = {};
     limSubs.forEach(s => {
       if (!bestPerUser[s.userId] || s.score > bestPerUser[s.userId].score) {
@@ -108,6 +136,7 @@ const ExportGrades: React.FC = () => {
       'שם מלא': s.userName,
       'אימייל': s.userEmail,
       'פלוגה': s.companyName === 'מפקדה' ? '' : s.companyName,
+      'מחזור': typeof s.machzor === 'number' ? s.machzor : 'ללא מחזור',
       'ציון': s.score,
       'זמן': formatTime(s.timeTaken),
       'תאריך הגשה': s.timestamp?.toDate ? s.timestamp.toDate().toLocaleDateString('he-IL') : '',
@@ -121,6 +150,7 @@ const ExportGrades: React.FC = () => {
       { wch: 22 },
       { wch: 28 },
       { wch: 16 },
+      { wch: 12 },
       { wch: 10 },
       { wch: 10 },
       { wch: 16 },
@@ -139,7 +169,7 @@ const ExportGrades: React.FC = () => {
     const wb = XLSX.utils.book_new();
 
     limudiyot.forEach(lim => {
-      const limSubs = submissions.filter(s => s.limudiyaId === lim.id);
+      const limSubs = filteredSubmissions.filter(s => s.limudiyaId === lim.id);
       const bestPerUser: Record<string, Submission> = {};
       limSubs.forEach(s => {
         if (!bestPerUser[s.userId] || s.score > bestPerUser[s.userId].score) {
@@ -154,17 +184,18 @@ const ExportGrades: React.FC = () => {
         'שם מלא': s.userName,
         'אימייל': s.userEmail,
         'פלוגה': s.companyName === 'מפקדה' ? '' : s.companyName,
+        'מחזור': typeof s.machzor === 'number' ? s.machzor : 'ללא מחזור',
         'ציון': s.score,
         'זמן': formatTime(s.timeTaken),
         'תאריך הגשה': s.timestamp?.toDate ? s.timestamp.toDate().toLocaleDateString('he-IL') : '',
       }));
 
       if (rows.length === 0) {
-        rows.push({ 'דירוג': '', 'שם מלא': 'אין הגשות', 'אימייל': '', 'פלוגה': '', 'ציון': '', 'זמן': '', 'תאריך הגשה': '' } as any);
+        rows.push({ 'דירוג': '', 'שם מלא': 'אין הגשות', 'אימייל': '', 'פלוגה': '', 'מחזור': '', 'ציון': '', 'זמן': '', 'תאריך הגשה': '' } as any);
       }
 
       const ws = XLSX.utils.json_to_sheet(rows);
-      ws['!cols'] = [{ wch: 8 }, { wch: 22 }, { wch: 28 }, { wch: 16 }, { wch: 10 }, { wch: 10 }, { wch: 16 }];
+      ws['!cols'] = [{ wch: 8 }, { wch: 22 }, { wch: 28 }, { wch: 16 }, { wch: 12 }, { wch: 10 }, { wch: 10 }, { wch: 16 }];
       XLSX.utils.book_append_sheet(wb, ws, lim.title.substring(0, 31));
     });
 
@@ -188,6 +219,32 @@ const ExportGrades: React.FC = () => {
   return (
     <div className="page-container">
       <PageHeader title="ייצוא ציונים לאקסל" />
+
+      {/* Machzor Filter */}
+      <div className="card" style={{ marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+        <label htmlFor="export-machzor-filter" style={{ fontWeight: 800, fontSize: '0.95rem', color: '#1C1C1E' }}>
+          סינון לפי מחזור:
+        </label>
+        <select
+          id="export-machzor-filter"
+          value={selectedMachzor}
+          onChange={(e) => setSelectedMachzor(e.target.value)}
+          style={{
+            padding: '10px 14px',
+            borderRadius: '12px',
+            border: '1px solid #E5E5EA',
+            backgroundColor: '#FFFFFF',
+            fontSize: '0.95rem',
+            fontWeight: 700,
+            color: '#1C1C1E',
+            minWidth: '180px',
+          }}
+        >
+          {machzorOptions.map(opt => (
+            <option key={opt.value} value={opt.value}>{opt.label}</option>
+          ))}
+        </select>
+      </div>
 
       {/* Export All Button */}
       <div className="card" style={{ marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '16px' }}>
@@ -217,8 +274,8 @@ const ExportGrades: React.FC = () => {
       {/* Per-Limudiya Export */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
         {limudiyot.map(lim => {
-          const count = submissions.filter(s => s.limudiyaId === lim.id).length;
-          const uniqueUsers = new Set(submissions.filter(s => s.limudiyaId === lim.id).map(s => s.userId)).size;
+          const count = filteredSubmissions.filter(s => s.limudiyaId === lim.id).length;
+          const uniqueUsers = new Set(filteredSubmissions.filter(s => s.limudiyaId === lim.id).map(s => s.userId)).size;
           return (
             <div key={lim.id} className="card" style={{ display: 'flex', alignItems: 'center', gap: '16px', padding: '16px 20px' }}>
               <div style={{ backgroundColor: '#FFF4E5', color: '#C16200', padding: '10px', borderRadius: '12px', display: 'flex' }}>

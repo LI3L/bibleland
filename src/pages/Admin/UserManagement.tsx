@@ -102,6 +102,7 @@ interface UserProfile {
   battalionId?: string;
   companyId?: string;
   companyName?: string;
+  machzor?: number;
 }
 
 const UserManagement: React.FC = () => {
@@ -110,6 +111,7 @@ const UserManagement: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedBattalionId, setSelectedBattalionId] = useState<string>('all');
   const [selectedCompanyId, setSelectedCompanyId] = useState<string>('all');
+  const [selectedMachzor, setSelectedMachzor] = useState<string>('all');
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
@@ -179,9 +181,36 @@ const UserManagement: React.FC = () => {
     if (selectedCompanyId !== 'all') {
       matchesCompany = user.companyId === selectedCompanyId;
     }
+
+    let matchesMachzor = true;
+    if (selectedMachzor === 'none') {
+      matchesMachzor = typeof user.machzor !== 'number' || !Number.isInteger(user.machzor);
+    } else if (selectedMachzor !== 'all') {
+      matchesMachzor = String(user.machzor) === selectedMachzor;
+    }
     
-    return matchesSearch && matchesBattalion && matchesCompany;
+    return matchesSearch && matchesBattalion && matchesCompany && matchesMachzor;
   });
+
+  const machzorOptions = useMemo(() => {
+    const distinct = new Set<number>();
+    let hasMissing = false;
+    users.forEach(u => {
+      if (typeof u.machzor === 'number' && Number.isInteger(u.machzor)) {
+        distinct.add(u.machzor);
+      } else {
+        hasMissing = true;
+      }
+    });
+    const opts = [{ label: 'כל המחזורים', value: 'all' }];
+    Array.from(distinct)
+      .sort((a, b) => b - a)
+      .forEach(m => opts.push({ label: `מחזור ${m}`, value: String(m) }));
+    if (hasMissing) {
+      opts.push({ label: 'ללא מחזור', value: 'none' });
+    }
+    return opts;
+  }, [users]);
 
   const battalionOptions = useMemo(() => [
     { label: 'כל הגדודים', value: 'all' },
@@ -213,6 +242,7 @@ const UserManagement: React.FC = () => {
         'אימייל': u.email || '',
         'שיוך גדודי': batName,
         'שיוך פלוגתי': compName,
+        'מחזור': typeof u.machzor === 'number' ? u.machzor : 'ללא מחזור',
         'תפקיד': roleStr,
         'חיבור אחרון': lastLoginStr
       };
@@ -299,6 +329,15 @@ const UserManagement: React.FC = () => {
               isOpen={openDropdown === 'company'}
               setIsOpen={(isOpen) => setOpenDropdown(isOpen ? 'company' : null)}
             />
+
+            <CustomDropdown
+              value={selectedMachzor}
+              onChange={setSelectedMachzor}
+              options={machzorOptions}
+              placeholder="כל המחזורים"
+              isOpen={openDropdown === 'machzor'}
+              setIsOpen={(isOpen) => setOpenDropdown(isOpen ? 'machzor' : null)}
+            />
           </div>
           
           <div style={{ 
@@ -383,6 +422,10 @@ const UserManagement: React.FC = () => {
                     </span>
                     <span>•</span>
                     <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{user.email}</span>
+                    <span>•</span>
+                    <span style={{ whiteSpace: 'nowrap', fontWeight: 700, color: typeof user.machzor === 'number' ? '#C16200' : '#8E8E93' }}>
+                      {typeof user.machzor === 'number' ? `מחזור ${user.machzor}` : 'ללא מחזור'}
+                    </span>
                   </div>
                 </div>
               </div>

@@ -70,6 +70,7 @@ const TestView: React.FC = () => {
       userName: user.displayName || '',
       companyId: profile?.companyId || '',
       companyName: profile?.companyName || '',
+      ...(typeof profile?.machzor === 'number' ? { machzor: profile.machzor } : {}),
       testId: test.id,
       limudiyaId: test.limudiyaId,
       score: finalScore,

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Info, Map } from 'lucide-react';
+import { Info } from 'lucide-react';
 import PageHeader from '../components/PageHeader';
 
 const Explanation: React.FC = () => {

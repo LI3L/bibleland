@@ -56,7 +56,7 @@ const Explanation: React.FC = () => {
       </div>
 
       {/* Navigation run */}
-      <div className="card" style={{ marginBottom: '16px' }}>
+      {/* <div className="card" style={{ marginBottom: '16px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '16px' }}>
           <div className="icon-box" style={{ backgroundColor: '#EDE9FE', color: '#7C3AED' }}>
             <Map size={24} />
@@ -87,7 +87,7 @@ const Explanation: React.FC = () => {
             <span>בכניסה לניווט בחרו את האירוע הפעיל ואת מספר הקבוצה שלכם — ואתם בשטח!</span>
           </li>
         </ul>
-      </div>
+      </div> */}
 
       {/* Gantt */}
       {/* <div className="card">
